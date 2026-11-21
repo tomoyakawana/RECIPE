@@ -21,6 +21,10 @@ export default defineConfig({
     VitePWA({
       // 新しいバージョンをデプロイしたら Service Worker を自動で更新する
       registerType: 'autoUpdate',
+      // Service Worker は自分で書いたもの（src/sw.ts）を使う。通知を受け取る処理を書くため（#12）
+      strategies: 'injectManifest',
+      srcDir    : 'src',
+      filename  : 'sw.ts',
       includeAssets: ['favicon.svg', 'apple-touch-icon.png'],
       manifest: {
         name: 'なに食べたい？',
