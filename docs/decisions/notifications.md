@@ -64,3 +64,31 @@
 ### 費用
 - Web Push と Apple の通知サービスは、使うのに料金がかからない（Apple Developer Program も不要）
 - Edge Function の呼び出しは、足した・買ったの回数だけ。Supabase の無料枠の上限は**今回は確かめていない**（作る段階で一次情報で確かめる）
+
+## PoC の結果（2026-11-23、#12）
+
+**通知は届いた。** Edge Function（`push-test`）から `@negrel/webpush` で送り、受け取って表示するところまで動いた。
+
+| 端末 | どこで開いたか | 結果 |
+|---|---|---|
+| Mac の Chrome | ローカル（`npx vite build --mode development` → `npx vite preview`、`localhost:4173`）。localhost は HTTPS でなくても安全な場所として扱われる | 届いた（2026-11-21） |
+| iPhone | Cloudflare のプレビュー（このブランチの URL）をホーム画面に追加して開く | 届いた（2026-11-23） |
+
+**分かったこと**
+- `contactInformation`（VAPID の `sub`）は**アプリの URL のままで、Apple の通知サービスに受け付けられた**。メールアドレスは要らない
+- 鍵は**本番とローカルで別にした**。ローカルの鍵は `supabase/functions/.env` と `.env.development.local`（どちらも git に入らない）。本番の鍵は Supabase の Secrets（`VAPID_KEYS`）と、Cloudflare Pages の変数（`VITE_VAPID_PUBLIC_KEY`）
+- **Cloudflare Pages の変数は、本番とプレビューで別々に入れる**。最初、本番の方にだけ入れたため、プレビューのビルドで `VITE_VAPID_PUBLIC_KEY` が空になり、`toBytes(undefined)` で失敗した（画面には「通知の準備に失敗しました」としか出ず、原因が分かりにくかった）。`VITE_` の変数はビルドのときに埋め込まれるので、**変数を直したら、デプロイを再試行する**（push は要らない）
+- iPhone で、**アプリを開いたまま**でも通知は出た（「送りました」のトーストの数秒後に届く）。通知を押すとアプリが開く
+- iPhone のアプリは、前の版のファイルを Service Worker が持ったままのことがある。ビルドを直した後は、ホーム画面のアイコンを消して追加し直すのが確実
+
+**確かめていないこと**
+- iOS の版ごとの違い（試したのは、川名さんの iPhone の1台だけ）
+- ペイロードの大きさの上限、通知のボタン、バッジ
+
+**本番に残っているもの（PoC のため）**
+- Supabase：Edge Function `push-test`、Secrets `VAPID_KEYS`
+- Cloudflare Pages：変数 `VITE_VAPID_PUBLIC_KEY`（本番・プレビュー）
+- `VAPID_KEYS` と `VITE_VAPID_PUBLIC_KEY` は、本番の形でもそのまま使う。`push-test` は、本番の形を作るときに消す（設定画面の「送る」ボタンも）
+
+**本番の形で直すこと（気づいたこと）**
+- 公開鍵が設定されていないときは、「通知の準備に失敗しました」ではなく、それと分かる文言で出す
