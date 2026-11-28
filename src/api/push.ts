@@ -37,3 +37,15 @@ export const deletePushSubscription = async (endpoint: string): Promise<void> =>
   const { error } = await supabase.from('push_subscriptions').delete().eq('endpoint', endpoint);
   if (error) throw error;
 };
+
+/** 相手に知らせる内容（Edge Function notify-partner の入力と同じ形） */
+export type NotifyInput =
+  | { kind: 'added'; itemId: string }               // 手で1品足した
+  | { kind: 'bought'; itemId: string }              // 買った
+  | { kind: 'addedFromRequests'; count: number };   // リクエストの材料から、まとめて足した
+
+/** 相手の端末に通知を送ってもらう（Edge Function notify-partner） */
+export const notifyPartner = async (input: NotifyInput): Promise<void> => {
+  const { error } = await supabase.functions.invoke('notify-partner', { body: input });
+  if (error) throw error;
+};
