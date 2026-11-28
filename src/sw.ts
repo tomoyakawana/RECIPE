@@ -48,8 +48,11 @@ self.addEventListener('notificationclick', event => {
     const windows = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
     if (windows[0]) {
       await windows[0].focus();
+      // 開いている画面に「この URL へ移って」と伝える（受け取るのは MainLayout）。読み込み直しはしない
+      windows[0].postMessage({ type: 'navigate', url });
       return;
     }
+
     await self.clients.openWindow(url);
   })());
 });

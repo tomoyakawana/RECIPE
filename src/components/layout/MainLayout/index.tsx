@@ -1,5 +1,5 @@
 import { useEffect } from 'react';
-import { NavLink, Outlet, useLocation, useNavigationType } from 'react-router';
+import { NavLink, Outlet, useLocation, useNavigate, useNavigationType } from 'react-router';
 import { useSecretModeQuery } from '../../../hooks/useSettings';
 import LoadError from '../../common/LoadError';
 import Loading from '../../common/Loading';
@@ -23,6 +23,7 @@ const NAV_ITEMS = [
 const MainLayout = () => {
   const { pathname } = useLocation();
   const navigationType = useNavigationType();
+  const navigate = useNavigate();
   const { data: secretMode, isPending, error, refetch } = useSecretModeQuery();
 
   // 画面を移ったら一番上から見せる（一覧の途中でレシピを押しても、詳細が途中の高さから始まらないように）
@@ -30,6 +31,18 @@ const MainLayout = () => {
   useEffect(() => {
     if (navigationType !== 'POP') window.scrollTo({ top: 0, behavior: 'instant' });
   }, [pathname, navigationType]);
+
+  // 通知を押したとき、Service Worker（sw.ts の notificationclick）から「この画面へ移って」が届く
+  // アプリの中の URL（/ で始まる）だけを受け付ける
+  useEffect(() => {
+    if (!('serviceWorker' in navigator)) return;
+    const handleMessage = (event: MessageEvent) => {
+      const { type, url } = event.data ?? {};
+      if (type === 'navigate' && typeof url === 'string' && url.startsWith('/')) navigate(url);
+    };
+    navigator.serviceWorker.addEventListener('message', handleMessage);
+    return () => navigator.serviceWorker.removeEventListener('message', handleMessage);
+  }, [navigate]);
 
   // シークレットモードの設定を読み終わるまでは、タブも画面も出さない
   // （読み込み中をオフとして扱うと、開いた一瞬だけ「リクエスト」タブや相手の予定が見えてしまうため）
