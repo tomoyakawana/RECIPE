@@ -1,0 +1,100 @@
+/**
+ * notify-partner：買い物リストの変更を、相手の端末に通知する（#12）
+ *
+ * ① 何が起きたか（足した・材料から追加した・買った）を受け取る
+ * ② 品物の名前は DB から読み直す（画面から来た文字は使わない）
+ * ③ 相手（自分以外の利用者）の宛先を読み、全部に送る。無効になった宛先（410）は消す
+ * 決めごと：docs/decisions/notifications.md「本番の形の決めごと」
+ *
+ * 呼び出し：supabase.functions.invoke('notify-partner', { body: { kind: 'added', itemId } })
+ * 返り値  ：成功 { sent: 送れた件数 } ／ 失敗 { error: '日本語のメッセージ' }
+ */
+import '@supabase/functions-js/edge-runtime.d.ts';
+import { withSupabase } from '@supabase/server';
+import * as webpush from '@negrel/webpush';
+import { z } from 'zod';
+
+// 何が起きたか。kind によって、ほかに要る項目が変わる
+const InputSchema = z.discriminatedUnion('kind', [
+  z.object({ kind: z.literal('added'), itemId: z.uuid() }),                         // 手で1品足した
+  z.object({ kind: z.literal('bought'), itemId: z.uuid() }),                        // 買った（チェックを付けた）
+  z.object({ kind: z.literal('addedFromRequests'), count: z.int().min(1).max(200) }), // リクエストの材料から、まとめて足した
+]);
+type Input = z.infer<typeof InputSchema>;
+
+// 送る側（アプリのサーバー）の準備。push-test と同じ
+const loadAppServer = async () => {
+  const raw = Deno.env.get('VAPID_KEYS');
+  if (!raw) throw new Error('VAPID_KEYS が設定されていません');
+  const vapidKeys = await webpush.importVapidKeys(JSON.parse(raw));
+  return webpush.ApplicationServer.new({
+    // 通知サービス（Apple など）の管理者が、問題があったときに連絡する先。個人のメールではなく、アプリの URL にする
+    contactInformation: 'https://recipe-dph.pages.dev',
+    vapidKeys,
+  });
+};
+
+// 通知の本文。料理名は出さない（品物の名前だけ）
+const toBody = (input: Input, itemName: string | null): string => {
+  switch (input.kind) {
+    case 'added':             return `🛒 ${itemName}が追加されました`;
+    case 'bought':            return `✅ ${itemName}を買いました`;
+    case 'addedFromRequests': return `🛒 リクエストの材料が ${input.count} 品追加されました`;
+  }
+};
+
+export default {
+  fetch: withSupabase({ auth: 'user' }, async (req, ctx) => {
+    if (req.method !== 'POST') return Response.json({ error: 'POST で呼んでください' }, { status: 405 });
+
+    const parsed = InputSchema.safeParse(await req.json().catch(() => null));
+    if (!parsed.success) return Response.json({ error: '通知の内容の形が正しくありません' }, { status: 400 });
+    const input = parsed.data;
+
+    // ② 品物の名前（足した・買ったとき）。ctx.supabase は本人の権限なので、RLS がそのまま効く
+    let itemName: string | null = null;
+    if (input.kind !== 'addedFromRequests') {
+      const { data, error } = await ctx.supabase.from('shopping_items').select('name').eq('id', input.itemId).maybeSingle();
+      if (error) {
+        console.error('[notify-partner] 品物', error);
+        return Response.json({ error: '品物を読めませんでした' }, { status: 500 });
+      }
+      if (!data) return Response.json({ error: '品物が見つかりません' }, { status: 404 });
+      itemName = data.name;
+    }
+
+    // ③ 相手の宛先。RLS では自分の宛先しか見えないので、ここだけサーバーの権限（supabaseAdmin）で読む
+    // 相手＝自分以外の利用者（2人で使うアプリのため。docs/decisions/notifications.md）
+    const { data: targets, error } = await ctx.supabaseAdmin
+      .from('push_subscriptions')
+      .select('endpoint, p256dh, auth')
+      .neq('user_id', ctx.userClaims!.id);
+    if (error) {
+      console.error('[notify-partner] 宛先', error);
+      return Response.json({ error: '通知の宛先を読めませんでした' }, { status: 500 });
+    }
+    if (targets.length === 0) return Response.json({ sent: 0 });   // 相手が通知をオンにしていない
+
+    const appServer = await loadAppServer();
+    // 中身は sw.ts の PushPayload の形。押したらメモ画面（買い物リスト）を開く
+    const payload = JSON.stringify({ title: 'なに食べたい？', body: toBody(input, itemName), url: '/memo' });
+
+    // 端末ごとに送る。1つ失敗しても、ほかには送る（allSettled：全部終わるまで待ち、成功・失敗をそれぞれ返す）
+    const results = await Promise.allSettled(targets.map(async target => {
+      try {
+        const subscriber = appServer.subscribe({ endpoint: target.endpoint, keys: { p256dh: target.p256dh, auth: target.auth } });
+        await subscriber.pushTextMessage(payload, {});
+      } catch (error) {
+        // 宛先が無効（410：通知を切った・アプリを消したなど）なら、DB から消す。次からは送らない
+        if (error instanceof webpush.PushMessageError && error.isGone()) {
+          await ctx.supabaseAdmin.from('push_subscriptions').delete().eq('endpoint', target.endpoint);
+        }
+        throw error;
+      }
+    }));
+
+    const failed = results.filter(r => r.status === 'rejected');
+    failed.forEach(r => console.error('[notify-partner] 送信', r.reason));
+    return Response.json({ sent: results.length - failed.length });
+  }),
+};
