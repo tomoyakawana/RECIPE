@@ -433,12 +433,6 @@ enabled = true
 verify_jwt = true
 import_map = "./functions/suggest-menu/deno.json"
 
-[functions.push-test]
-enabled = true
-# ログインしている人だけが呼べる関数。ほかと同じく、Supabase 側の JWT 確認もオンにする
-verify_jwt = true
-import_map = "./functions/push-test/deno.json"
-
 [functions.notify-partner]
 enabled = true
 # ログインしている人だけが呼べる関数。ほかと同じく、Supabase 側の JWT 確認もオンにする

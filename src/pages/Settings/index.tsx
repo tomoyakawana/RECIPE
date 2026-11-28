@@ -3,8 +3,7 @@ import { useNavigate } from 'react-router';
 import { useAuth } from '../../hooks/useAuth';
 import { disableThisDevice, usePushEnabled, useSetPushEnabled } from '../../hooks/usePush';
 import { useSecretMode, useSetSecretMode } from '../../hooks/useSettings';
-import { useToast } from '../../hooks/useToast';
-import { isPushSupported, sendTestPush } from '../../utils/push';
+import { isPushSupported } from '../../utils/push';
 
 /* ---- 設定のまとまり（白いカード + 見出し） ---- */
 const Section = ({ title, children }: { title: string; children: ReactNode }) => (
@@ -60,19 +59,8 @@ const SettingsPage = () => {
   const secretMode    = useSecretMode();
   const setSecretMode = useSetSecretMode();
   const [signingOut, setSigningOut] = useState(false);
-  const toast = useToast();
-  const [pushSending, setPushSending] = useState(false);
   const pushEnabled    = usePushEnabled();
   const setPushEnabled = useSetPushEnabled();
-
-  // 通知のテスト（#12 の PoC）：自分宛てに1件送ってもらう
-  const handleTestPush = async () => {
-    setPushSending(true);
-    const message = await sendTestPush();
-    setPushSending(false);
-    if (message) toast.error(message);
-    else toast.success('送りました。数秒で届きます');
-  };
 
   const handleSignOut = async () => {
     setSigningOut(true);
@@ -114,17 +102,6 @@ const SettingsPage = () => {
               onChange={on => setPushEnabled.mutate(on)}
               disabled={!isPushSupported() || pushEnabled.isPending || setPushEnabled.isPending}
             />
-          </Row>
-          {/* 通知のテスト（#12 の PoC）。本番の形ができたら消す */}
-          <Row label="通知のテスト" note="この端末に、テストの通知を1件送ります。">
-            <button
-              type="button"
-              onClick={handleTestPush}
-              disabled={pushSending}
-              className="min-h-9 rounded-full bg-brand px-4 text-sm font-bold text-white disabled:opacity-50"
-            >
-              {pushSending ? '送信中…' : '送る'}
-            </button>
           </Row>
         </Section>
 

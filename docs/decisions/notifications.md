@@ -89,6 +89,7 @@
 - Supabase：Edge Function `push-test`、Secrets `VAPID_KEYS`
 - Cloudflare Pages：変数 `VITE_VAPID_PUBLIC_KEY`（本番・プレビュー）
 - `VAPID_KEYS` と `VITE_VAPID_PUBLIC_KEY` は、本番の形でもそのまま使う。`push-test` は、本番の形を作るときに消す（設定画面の「送る」ボタンも）
+- 2026-11-28：コードから `push-test` と「送る」ボタンを消した。本番の `push-test` は `npx supabase functions delete push-test` で消す
 
 **本番の形で直すこと（気づいたこと）**
 - 公開鍵が設定されていないときは、「通知の準備に失敗しました」ではなく、それと分かる文言で出す

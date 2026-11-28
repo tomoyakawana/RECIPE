@@ -22,7 +22,7 @@ const InputSchema = z.discriminatedUnion('kind', [
 ]);
 type Input = z.infer<typeof InputSchema>;
 
-// 送る側（アプリのサーバー）の準備。push-test と同じ
+// 送る側（アプリのサーバー）の準備。VAPID の鍵は Supabase の Secrets（VAPID_KEYS）
 const loadAppServer = async () => {
   const raw = Deno.env.get('VAPID_KEYS');
   if (!raw) throw new Error('VAPID_KEYS が設定されていません');
