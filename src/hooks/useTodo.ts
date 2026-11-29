@@ -4,6 +4,7 @@ import { dbErrorMessage } from '../utils/dbError';
 import { historyKeys } from './useHistory';
 import { recipeKeys } from './useRecipes';
 import { useToast } from './useToast';
+import { notifyInBackground } from './usePush';
 
 export const todoKeys = {
   all: ['todoItems'] as const,
@@ -33,8 +34,11 @@ export const useAddTodo = () => useTodoMutation(
   ({ recipeId, plannedOn }: { recipeId: string; plannedOn: string | undefined }) => addTodoItem(recipeId, plannedOn)
 );
 
-/** 「🙋 食べたい！」 */
-export const useRequestRecipe = () => useTodoMutation(requestRecipe);
+/** 「🙋 食べたい！」。リクエストできたら、相手に「〇〇がリクエストされました」（#82） */
+export const useRequestRecipe = () => useTodoMutation(async (recipeId: string) => {
+  await requestRecipe(recipeId);
+  notifyInBackground({ kind: 'requested', recipeId });
+});
 
 /** ✕ でリクエストから外す */
 export const useRemoveTodo = () => useTodoMutation(deleteTodoItem);
