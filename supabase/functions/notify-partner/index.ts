@@ -77,6 +77,8 @@ export default {
 
     const appServer = await loadAppServer();
     // 中身は sw.ts の PushPayload の形。押したらメモ画面（買い物リスト）を開く
+    // タイトルはアプリ名。iPhone は2行目に「from アプリ名」を自分で付けるので、アプリ名が2回出るのは承知のうえ
+    // 「何の知らせか」をタイトルにする案・空にする案も iPhone で試したうえで、1行目はアプリ名にすると決めた（docs/decisions/notifications.md）
     const payload = JSON.stringify({ title: 'なに食べたい？', body: toBody(input, itemName), url: '/memo' });
 
     // 端末ごとに送る。1つ失敗しても、ほかには送る（allSettled：全部終わるまで待ち、成功・失敗をそれぞれ返す）
