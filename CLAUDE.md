@@ -57,6 +57,7 @@ TypeScript は、どんどん書いて身につけたい（説明は丁寧に）
 | 書くこと | 場所 |
 |---|---|
 | やること（タスク） | GitHub の Issue（ルール8） |
+| 進み具合（できたこと・残り・次にやること） | その Issue のコメント（区切りのよいところで） |
 | 何ができるか（画面の動き・ルール・エラーの文言） | `docs/external/features/F-番号-名前.md`（外部設計） |
 | 画面の一覧と遷移 | `docs/external/DESIGN.md`（外部設計） |
 | テーブル・DB 関数・権限の今の定義 | `docs/internal/DATABASE.md`（内部設計） |
