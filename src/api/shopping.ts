@@ -21,10 +21,16 @@ export const fetchShoppingItems = async (): Promise<ShoppingItem[]> => {
   }));
 };
 
-/** 手入力で1品追加する */
-export const addShoppingItem = async ({ name, amount }: { name: string; amount?: string }): Promise<void> => {
-  const { error } = await supabase.from('shopping_items').insert({ name, amount: amount ?? null });
+/** 手入力で1品追加する。足した品物の id を返す（相手への通知に使う） */
+export const addShoppingItem = async ({ name, amount }: { name: string; amount?: string }): Promise<string> => {
+  const { data, error } = await supabase
+    .from('shopping_items')
+    .insert({ name, amount: amount ?? null })
+    // 足した行の id だけを返してもらう
+    .select('id')
+    .single();
   if (error) throw error;
+  return data.id;
 };
 
 /** 買った／まだ のチェックを付け外しする */

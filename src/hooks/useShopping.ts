@@ -6,10 +6,19 @@ import {
 import type { ShoppingItem } from '../types/shopping';
 import { dbErrorMessage } from '../utils/dbError';
 import { useToast } from './useToast';
+import { notifyPartner, type NotifyInput } from '../api/push';
 
 export const shoppingKeys = {
   items: ['shoppingItems'] as const,
   note : ['sharedNote'] as const,
+};
+
+/**
+ * 相手に通知する（#12）。待たずに投げて、失敗してもログに出すだけ
+ * 通知はおまけなので、送れなくても買い物リストの操作は成功のまま（docs/decisions/notifications.md）
+ */
+const notify = (input: NotifyInput) => {
+  notifyPartner(input).catch(error => console.error('[push]', error));
 };
 
 /** 買い物リスト */
@@ -30,11 +39,21 @@ const useShoppingMutation = <Vars, Result>(mutationFn: (vars: Vars) => Promise<R
   });
 };
 
-export const useAddShoppingItem    = () => useShoppingMutation(addShoppingItem);
+// 手で1品足したら、相手に「〇〇が追加されました」
+export const useAddShoppingItem = () => useShoppingMutation(async (vars: { name: string; amount?: string }) => {
+  const itemId = await addShoppingItem(vars);
+  notify({ kind: 'added', itemId });
+});
+
 export const useRemoveShoppingItem = () => useShoppingMutation(deleteShoppingItem);
 export const useClearChecked       = () => useShoppingMutation(deleteCheckedItems);
-/** 「🙋 リクエストの材料から追加」。mutate の onSuccess で追加した件数を受け取れる */
-export const useAddTodoIngredients = () => useShoppingMutation(addTodoIngredients);
+
+/** 「🙋 リクエストの材料から追加」。mutate の onSuccess で追加した件数を受け取れる。1品以上入ったら、まとめて1件だけ相手に知らせる */
+export const useAddTodoIngredients = () => useShoppingMutation(async () => {
+  const count = await addTodoIngredients();
+  if (count > 0) notify({ kind: 'addedFromRequests', count });
+  return count;
+});
 
 /**
  * 買った／まだ のチェック
@@ -53,6 +72,10 @@ export const useToggleChecked = () => {
         old?.map(i => (i.id === itemId ? { ...i, checked } : i)),
       );
       return { previous };
+    },
+    // 買った（チェックを付けた）ときだけ、相手に「〇〇を買いました」。外したときは送らない
+    onSuccess : (_data, { itemId, checked }) => {
+      if (checked) notify({ kind: 'bought', itemId });
     },
     onError   : (error, _vars, context) => {
       if (context?.previous) queryClient.setQueryData(shoppingKeys.items, context.previous);

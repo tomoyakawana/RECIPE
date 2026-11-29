@@ -22,7 +22,7 @@
 | リクエスト | `/todo` | `src/pages/Todo/` | 食べたい料理の一覧。カレンダーで作る日を決め、作ったら「作った！」 |
 | メモ | `/memo` | `src/pages/Memo/` | 🛒 買い物リストと、夫婦で共有する 📝 メモ |
 | 作ったご飯 | `/history` | `src/pages/History/` | 「作った！」の記録の一覧 |
-| 設定 | `/settings` | `src/pages/Settings/` | ログイン中のメールアドレス、シークレットモード、バージョン、ログアウト |
+| 設定 | `/settings` | `src/pages/Settings/` | ログイン中のメールアドレス、シークレットモード、この端末に通知する、バージョン、ログアウト |
 
 ルートの定義は `src/App.tsx`。ログイン以外の画面は、共通の枠（`src/components/layout/MainLayout/`）の中に表示する。枠のナビは、iPhone では下のタブ、タブレットの幅（768px〜）では上のメニュー、PC の幅（1024px〜）では左のサイドバー。
 

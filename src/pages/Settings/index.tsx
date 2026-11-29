@@ -1,7 +1,9 @@
 import { useState, type ReactNode } from 'react';
 import { useNavigate } from 'react-router';
 import { useAuth } from '../../hooks/useAuth';
+import { disableThisDevice, usePushEnabled, useSetPushEnabled } from '../../hooks/usePush';
 import { useSecretMode, useSetSecretMode } from '../../hooks/useSettings';
+import { isPushSupported } from '../../utils/push';
 
 /* ---- 設定のまとまり（白いカード + 見出し） ---- */
 const Section = ({ title, children }: { title: string; children: ReactNode }) => (
@@ -22,6 +24,31 @@ const Row = ({ label, children, note }: { label: string; children?: ReactNode; n
   </div>
 );
 
+/* ---- オン・オフのスイッチ ---- */
+// role="switch"：読み上げ機能にも「オン・オフの切り替え」だと伝わるように
+const Switch = ({ checked, label, onChange, disabled = false }: {
+  checked  : boolean;
+  label    : string;
+  onChange : (next: boolean) => void;
+  disabled?: boolean;
+}) => (
+  <button
+    type="button"
+    role="switch"
+    aria-checked={checked}
+    aria-label={label}
+    onClick={() => onChange(!checked)}
+    disabled={disabled}
+    className={`relative h-8 w-13 rounded-full transition-colors disabled:opacity-50 ${checked ? 'bg-brand' : 'bg-stone-300'}`}
+  >
+    <span
+      className={`absolute top-1 left-1 size-6 rounded-full bg-white shadow transition-transform ${
+        checked ? 'translate-x-5' : ''
+      }`}
+    />
+  </button>
+);
+
 // 画面に出すバージョン。package.json は「1.0.0」の3つの数字なので、最初の2つだけ出す（1.0）
 const APP_VERSION = __APP_VERSION__.split('.').slice(0, 2).join('.');
 
@@ -32,9 +59,14 @@ const SettingsPage = () => {
   const secretMode    = useSecretMode();
   const setSecretMode = useSetSecretMode();
   const [signingOut, setSigningOut] = useState(false);
+  const pushEnabled    = usePushEnabled();
+  const setPushEnabled = useSetPushEnabled();
 
   const handleSignOut = async () => {
     setSigningOut(true);
+    // この端末に通知が届かないようにする。ログイン中でないと DB の宛先を消せないので、ログアウトの前に
+    // 失敗してもログアウトは止めない（DB に残った宛先は、送ったときに無効なら消える）
+    await disableThisDevice().catch(error => console.error('[push]', error));
     await signOut();
     navigate('/login', { replace: true });
   };
@@ -53,21 +85,23 @@ const SettingsPage = () => {
 
         <Section title="表示">
           <Row label="シークレットモード" note="オンにすると「リクエスト」が表示されません。">
-            {/* role="switch"：読み上げ機能にも「オン・オフの切り替え」だと伝わるように */}
-            <button
-              type="button"
-              role="switch"
-              aria-checked={secretMode}
-              aria-label="シークレットモード"
-              onClick={() => setSecretMode.mutate(!secretMode)}
-              className={`relative h-8 w-13 rounded-full transition-colors ${secretMode ? 'bg-brand' : 'bg-stone-300'}`}
-            >
-              <span
-                className={`absolute top-1 left-1 size-6 rounded-full bg-white shadow transition-transform ${
-                  secretMode ? 'translate-x-5' : ''
-                }`}
-              />
-            </button>
+            <Switch checked={secretMode} label="シークレットモード" onChange={on => setSecretMode.mutate(on)} />
+          </Row>
+        </Section>
+
+        <Section title="通知">
+          <Row
+            label="この端末に通知する"
+            note={isPushSupported()
+              ? '相手が買い物リストに足したり、買ったりしたときに知らせます。'
+              : 'iPhone は、ホーム画面に追加したアプリで使えます。'}
+          >
+            <Switch
+              checked={pushEnabled.data ?? false}
+              label="この端末に通知する"
+              onChange={on => setPushEnabled.mutate(on)}
+              disabled={!isPushSupported() || pushEnabled.isPending || setPushEnabled.isPending}
+            />
           </Row>
         </Section>
 

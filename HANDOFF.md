@@ -16,9 +16,10 @@
 | 設定画面 | [settings.md](docs/decisions/settings.md) | 設定画面を作った理由、タブに移した経緯 |
 | レシピの写真 | [photos.md](docs/decisions/photos.md) | Supabase Storage の使い方 |
 | 開発の進め方 | [dev-process.md](docs/decisions/dev-process.md) | CI、SQL のテスト、バージョンとリリースの手順、ローカルの開発環境 |
+| 通知 | [notifications.md](docs/decisions/notifications.md) | Web Push（iPhone の PWA の条件、必要になるもの、決めること） |
 | 本番に出す前 | [security-checklist.md](docs/decisions/security-checklist.md) | セキュリティのチェックリスト |
 | 本番反映の記録 | [release-log.md](docs/decisions/release-log.md) | PR・バージョンごとの記録、受け入れたリスク |
-| 将来の検討事項 | [future.md](docs/decisions/future.md) | まだ形になっていない案（通知、友達に配る など）、奥さんの反応 |
+| 将来の検討事項 | [future.md](docs/decisions/future.md) | まだ形になっていない案（友達に配る など）、奥さんの反応 |
 
 何ができるか（機能の仕様）は [docs/external/FEATURES.md](docs/external/FEATURES.md)、DB の今の定義は [docs/internal/DATABASE.md](docs/internal/DATABASE.md)。
 
