@@ -23,7 +23,7 @@
 | F-10 | [作ったご飯](features/F-10-cook-log.md) | 作ったご飯、レシピ詳細 |
 | F-11 | [設定・アプリの情報](features/F-11-settings.md) | 設定 |
 | F-12 | [献立の提案](features/F-12-menu-suggestion.md) | リクエスト |
-| F-13 | [通知](features/F-13-notifications.md) | 設定、メモ |
+| F-13 | [通知](features/F-13-notifications.md) | 設定、メモ、リクエスト |
 
 ---
 

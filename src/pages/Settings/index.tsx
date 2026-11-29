@@ -93,7 +93,7 @@ const SettingsPage = () => {
           <Row
             label="この端末に通知する"
             note={isPushSupported()
-              ? '相手が買い物リストに足したり、買ったりしたときに知らせます。'
+              ? '買い物リストとリクエストを知らせます。'
               : 'iPhone は、ホーム画面に追加したアプリで使えます。'}
           >
             <Switch

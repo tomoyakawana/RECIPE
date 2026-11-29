@@ -1,11 +1,19 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { deletePushSubscription, fetchIsSubscribed, savePushSubscription } from '../api/push';
+import { deletePushSubscription, fetchIsSubscribed, notifyPartner, savePushSubscription, type NotifyInput } from '../api/push';
 import { dbErrorMessage } from '../utils/dbError';
 import { getThisDeviceEndpoint, PushSetupError, subscribeThisDevice, unsubscribeThisDevice } from '../utils/push';
 import { useToast } from './useToast';
 
 export const pushKeys = {
   thisDevice: ['push', 'thisDevice'] as const,
+};
+
+/**
+ * 相手に通知する（#12・#82）。待たずに投げて、失敗してもログに出すだけ
+ * 通知はおまけなので、送れなくても元の操作（買い物リスト・リクエスト）は成功のまま（docs/decisions/notifications.md）
+ */
+export const notifyInBackground = (input: NotifyInput) => {
+  notifyPartner(input).catch(error => console.error('[push]', error));
 };
 
 /**

@@ -42,7 +42,8 @@ export const deletePushSubscription = async (endpoint: string): Promise<void> =>
 export type NotifyInput =
   | { kind: 'added'; itemId: string }               // 手で1品足した
   | { kind: 'bought'; itemId: string }              // 買った
-  | { kind: 'addedFromRequests'; count: number };   // リクエストの材料から、まとめて足した
+  | { kind: 'addedFromRequests'; count: number }    // リクエストの材料から、まとめて足した
+  | { kind: 'requested'; recipeId: string };        // 「🙋 食べたい！」でリクエストした（#82）
 
 /** 相手の端末に通知を送ってもらう（Edge Function notify-partner） */
 export const notifyPartner = async (input: NotifyInput): Promise<void> => {
