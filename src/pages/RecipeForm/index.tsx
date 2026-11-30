@@ -10,6 +10,8 @@ import type { Ingredient, Recipe, RecipeInput } from '../../types/recipe';
 import type { RecipeDraft } from '../../utils/parseRecipe';
 import { resizeImageToBase64 } from '../../utils/image';
 import RecipePhoto from '../../components/common/RecipePhoto';
+import { useSecretMode } from '../../hooks/useSettings';
+import { useAddTodo, useRequestRecipe } from '../../hooks/useTodo';
 
 // 入力欄の共通スタイル（iOS の自動ズームを避けるため text-base = 16px）
 const INPUT_CLASS = 'min-h-12 w-full rounded-xl border border-stone-200 bg-white px-3 text-base outline-none focus:ring-2 focus:ring-brand/40';
@@ -32,6 +34,11 @@ const RecipeForm = ({ recipe }: { recipe?: Recipe }) => {
   const { data: recipes = [] } = useRecipes();
   const saveRecipe = useSaveRecipe();
   const toast = useToast();
+  const addTodo       = useAddTodo();
+  const requestRecipe = useRequestRecipe();
+  const secretMode    = useSecretMode();
+  // 保存中・リクエストに入れている間は、どちらのボタンも押せなくする
+  const busy = saveRecipe.isPending || addTodo.isPending || requestRecipe.isPending;
 
   // 今あるレシピに付いているタグ（重複なし）。タグの選択肢と、AI に「なるべくこれを使って」と渡す一覧に使う
   const allTags = [...new Set(recipes.flatMap(r => r.tags))];
@@ -48,6 +55,8 @@ const RecipeForm = ({ recipe }: { recipe?: Recipe }) => {
   // 作り方は1ステップ = 1つの入力欄。空なら1つだけ空欄を出す
   const [steps,       setSteps]       = useState<string[]>(recipe && recipe.steps.length > 0 ? recipe.steps : ['']);
   const [sourceUrl,   setSourceUrl]   = useState(recipe?.sourceUrl ?? '');
+  // 🙋 新規リクエスト：オンにして保存すると、そのままリクエストにも入れる（#73。追加のときだけ）
+  const [asRequest, setAsRequest] = useState(false);
 
   // 写真：imagePath は保存済みの写真（✕ で外したら undefined）、imageFile は新しく選んだ写真（保存するときに上げる）
   const [imagePath,   setImagePath]   = useState(recipe?.imagePath);
@@ -112,16 +121,13 @@ const RecipeForm = ({ recipe }: { recipe?: Recipe }) => {
     setImagePath(undefined);
   };
 
-  const handleSubmit = async (e: SubmitEvent<HTMLFormElement>) => {
-    e.preventDefault();
-    // 保存中にもう一度送られたら何もしない（ボタンは押せなくしてあるが、Enter キーでも送れるため）
-    if (!title.trim() || saveRecipe.isPending) return;
-
+  // 保存する中身を作る。同じ名前の確認で「やめる」を選んだら undefined
+  const confirmInput = (): RecipeInput | undefined => {
     // 同じ料理名のレシピがすでにあれば確認する（編集中の自分自身とは比べない）
     // 「肉じゃが（甘め）」のように同じ料理の別レシピもありうるので、止めずに確認だけにする
     const duplicated = recipes.some(r => r.id !== recipe?.id && normalizeTitle(r.title) === normalizeTitle(title));
-    if (duplicated && !window.confirm(`「${title.trim()}」という名前のレシピがすでにあります。このまま保存しますか？`)) return;
-    const input: RecipeInput = {
+    if (duplicated && !window.confirm(`「${title.trim()}」という名前のレシピがすでにあります。このまま保存しますか？`)) return undefined;
+    return {
       title      : title.trim(),
       // 空欄なら undefined（＝項目なし）にする
       cookMinutes: cookMinutes ? Number(cookMinutes) : undefined,
@@ -133,17 +139,45 @@ const RecipeForm = ({ recipe }: { recipe?: Recipe }) => {
       sourceUrl  : sourceUrl.trim() || undefined,
       imagePath  : imagePath,
     };
+  };
 
+  const handleSubmit = async (e: SubmitEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    // 保存中にもう一度送られたら何もしない（ボタンは押せなくしてあるが、Enter キーでも送れるため）
+    if (!title.trim() || busy) return;
+    const input = confirmInput();
+    if (!input) return;
+
+    let id: string;
     try {
       // 保存して、一覧を読み直すまで待つ。失敗したら catch へ（トーストは useSaveRecipe が出す）
-      const id = await saveRecipe.mutateAsync({ recipeId: recipe?.id ?? null, input, imageFile, oldImagePath: recipe?.imagePath });
-      // 追加したら一覧へ（続けて次のレシピを探せる）、編集したら詳細へ（直した結果をその場で確かめる）
-      // replace：戻るボタンで編集画面に戻らないよう、履歴を置き換える
-      navigate(isEdit ? `/recipes/${id}` : '/', { replace: true });
-      toast.success(isEdit ? 'レシピを更新しました' : 'レシピを追加しました');
+      id = await saveRecipe.mutateAsync({ recipeId: recipe?.id ?? null, input, imageFile, oldImagePath: recipe?.imagePath });
     } catch {
-      // 失敗したときは画面を移らず、入力した内容をそのまま残す
+      return;   // 失敗したときは画面を移らず、入力した内容をそのまま残す
     }
+
+    // 新規リクエストがオンなら、そのままリクエストに入れる（#73）
+    if (asRequest) {
+      try {
+        // シークレットモードの人は「🙋 食べたい！」と同じ（相手に通知が届く）。ほかの人は日付未定で入れる
+        if (secretMode) await requestRecipe.mutateAsync(id);
+        else await addTodo.mutateAsync({ recipeId: id, plannedOn: undefined });
+      } catch {
+        // 保存はできている。ここに残ってもう一度押すと同じレシピが2つできるので、詳細画面でやり直してもらう
+        // （トーストは useTodo の中で出す）
+        navigate(`/recipes/${id}`, { replace: true });
+        return;
+      }
+      // シークレットモードの人はリクエスト画面が見えないので、レシピ一覧へ
+      navigate(secretMode ? '/' : '/todo', { replace: true });
+      toast.success('リクエストしました');
+      return;
+    }
+
+    // 追加したら一覧へ（続けて次のレシピを探せる）、編集したら詳細へ（直した結果をその場で確かめる）
+    // replace：戻るボタンで編集画面に戻らないよう、履歴を置き換える
+    navigate(isEdit ? `/recipes/${id}` : '/', { replace: true });
+    toast.success(isEdit ? 'レシピを更新しました' : 'レシピを追加しました');
   };
 
   return (
@@ -187,7 +221,22 @@ const RecipeForm = ({ recipe }: { recipe?: Recipe }) => {
           </div>
 
           <div>
-            <label className="mb-1 block text-sm font-bold">料理名 <span className="text-red-500">*</span></label>
+            <div className="mb-1 flex items-center justify-between gap-2">
+              <label className="block text-sm font-bold">料理名 <span className="text-red-500">*</span></label>
+              {/* 追加のときだけ。オンにして保存すると、リクエストにも入る */}
+              {!isEdit && (
+                <button
+                  type="button"
+                  aria-pressed={asRequest}
+                  onClick={() => setAsRequest(on => !on)}
+                  className={`min-h-9 shrink-0 rounded-full px-3 text-sm font-bold ${
+                    asRequest ? 'bg-amber-100 text-amber-700' : 'border border-stone-200 text-stone-400'
+                  }`}
+                >
+                  🙋 新規リクエスト
+                </button>
+              )}
+            </div>
             <input value={title} onChange={e => setTitle(e.target.value)} required maxLength={100} className={INPUT_CLASS} placeholder="例：豚の生姜焼き" />
           </div>
 
@@ -285,7 +334,7 @@ const RecipeForm = ({ recipe }: { recipe?: Recipe }) => {
       <div className="pointer-events-none sticky bottom-[calc(5rem+env(safe-area-inset-bottom))] bg-linear-to-t from-cream from-60% to-transparent pt-6 pb-4 md:bottom-0 lg:pt-8">
         <button
           type="submit"
-          disabled={saveRecipe.isPending}
+          disabled={busy}
           // PC では横いっぱいだと長すぎるので、幅を決めて中央に置く
           className="pointer-events-auto min-h-13 w-full rounded-full bg-brand font-bold text-white shadow-lg shadow-brand/30 disabled:opacity-50 lg:mx-auto lg:block lg:max-w-md"
         >
