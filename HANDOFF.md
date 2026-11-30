@@ -7,7 +7,7 @@
 
 | テーマ | ファイル | 中身 |
 |---|---|---|
-| 画面・CSS | [ui.md](docs/decisions/ui.md) | 雛形、レスポンシブ（iPhone・PC）、Tailwind、画面モック、予定日とカレンダー、メモ |
+| 画面・CSS | [ui.md](docs/decisions/ui.md) | 雛形、レスポンシブ（iPhone・PC）、Tailwind、画面モック、予定日とカレンダー、名前だけでリクエスト、メモ |
 | DB | [database.md](docs/decisions/database.md) | 命名規則、スキーマ・権限・RLS、Supabase の構築・認証の設定、DB とのつなぎ方（TanStack Query） |
 | ログイン | [auth.md](docs/decisions/auth.md) | ログインのセッション |
 | AI で取り込む | [ai-import.md](docs/decisions/ai-import.md) | Gemini の構成・無料枠、時間切れ、タグ、URL から取り込む |
