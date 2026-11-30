@@ -7,7 +7,7 @@
 
 | テーマ | ファイル | 中身 |
 |---|---|---|
-| 画面・CSS | [ui.md](docs/decisions/ui.md) | 雛形、レスポンシブ（iPhone・PC）、Tailwind、画面モック、予定日とカレンダー、メモ |
+| 画面・CSS | [ui.md](docs/decisions/ui.md) | 雛形、レスポンシブ（iPhone・PC）、Tailwind、画面モック、予定日とカレンダー、名前だけでリクエスト、メモ |
 | DB | [database.md](docs/decisions/database.md) | 命名規則、スキーマ・権限・RLS、Supabase の構築・認証の設定、DB とのつなぎ方（TanStack Query） |
 | ログイン | [auth.md](docs/decisions/auth.md) | ログインのセッション |
 | AI で取り込む | [ai-import.md](docs/decisions/ai-import.md) | Gemini の構成・無料枠、時間切れ、タグ、URL から取り込む |
@@ -16,9 +16,10 @@
 | 設定画面 | [settings.md](docs/decisions/settings.md) | 設定画面を作った理由、タブに移した経緯 |
 | レシピの写真 | [photos.md](docs/decisions/photos.md) | Supabase Storage の使い方 |
 | 開発の進め方 | [dev-process.md](docs/decisions/dev-process.md) | CI、SQL のテスト、バージョンとリリースの手順、ローカルの開発環境 |
+| 通知 | [notifications.md](docs/decisions/notifications.md) | Web Push（iPhone の PWA の条件、必要になるもの、決めること） |
 | 本番に出す前 | [security-checklist.md](docs/decisions/security-checklist.md) | セキュリティのチェックリスト |
 | 本番反映の記録 | [release-log.md](docs/decisions/release-log.md) | PR・バージョンごとの記録、受け入れたリスク |
-| 将来の検討事項 | [future.md](docs/decisions/future.md) | まだ形になっていない案（通知、友達に配る など）、奥さんの反応 |
+| 将来の検討事項 | [future.md](docs/decisions/future.md) | まだ形になっていない案（友達に配る など）、奥さんの反応 |
 
 何ができるか（機能の仕様）は [docs/external/FEATURES.md](docs/external/FEATURES.md)、DB の今の定義は [docs/internal/DATABASE.md](docs/internal/DATABASE.md)。
 
@@ -155,11 +156,12 @@ SSAM（SES営業支援システム）を**1人で設計・構築・1年以上運
 - **Issue のタイトルの先頭に、その Issue の番号を付ける**（例：`#18 DB：差し替えに必要なスキーマを追加…`）。番号は作るまで決まらないので、作成 → 番号を確認 → タイトルを付け直す、の順（2026-10-23 川名さん指定）
 - **新しいタスクが出たら Issue に登録する**（Claude が「登録しますか？」と聞いて、OK なら登録。その場で作って終わる作業は Issue にしない）
 - **親子（sub-issue）**（2026-10-23〜）：目的ごとに親の Issue を作り、作業を子としてぶら下げる。子はやる順番に並べ、親に進み具合（例：0/8 完了）が出る。今の親は **#10 奥さんに渡す**（DB への差し替え8件）、**#20 使い勝手をよくする**、**#21 AI をもっと活用する**、**#22 運用・保守**。入れ子は2段まで。「先にやる」（順番・依存）は親子とは別なので本文に書く。現場でいう Jira のエピック／Redmine・Backlog の親子チケットと同じ考え方
-- **優先度のラベル**（2026-10-23 作成）：`優先度：高`（赤）＝奥さんに渡すまでに必要、`優先度：中`（黄）＝渡した後、早めにやりたい、`優先度：低`（灰）＝いつかやる・保留中。一覧でラベルを押すと絞り込める
+- **優先度のラベル**（2026-10-23 作成）：`優先度：高`（赤）＝奥さんからの要望、`優先度：中`（黄）＝早めにやりたい、`優先度：低`（灰）＝いつかやる・保留中。一覧でラベルを押すと絞り込める。2026-11-23 に高・中の定義を変えた（それまでは、高＝奥さんに渡すまでに必要、中＝渡した後、早めにやりたい。閉じた昔の「高」はその定義のまま）
 - ラベル：機能追加・改善は `enhancement`、手順や方針の整理は `documentation`、不具合は `bug`
 - **役割分担：** やることの一覧は **Issue**、なぜそうしたか（設計判断）は **この HANDOFF.md と [docs/decisions/](docs/decisions/)**（2026-11-20〜）。二重に書かない
 
-**当面の方針（2026-10-23 川名さん決定）：** 「優先度：高」（親 **#10 奥さんに渡す** の子）を優先して進め、**全部 main にマージできたら奥さんに渡す**。進める順番は **#10 の子の並び順どおり**（番号はここに書かない。Issue 側を見る）。これ以降に出てきたタスクは「中」か「低」で登録し、「高」を増やさない（渡すまでの道のりが伸び続けないように）。ただし不具合（バグ）は内容を見て柔軟に判断する
+**当面の方針（2026-11-23 川名さん決定）：** 奥さんの要望（「優先度：高」）を先に進める。不具合（バグ）は内容を見て柔軟に判断する
+- それまでの方針（2026-10-23〜）：「優先度：高」（親 #10 奥さんに渡す の子）を優先し、全部 main にマージできたら奥さんに渡す。それ以降のタスクは「中」か「低」で登録し、「高」を増やさない。v1.0 で奥さんに渡して役目を終えたので、上の方針に変えた
 
 **これまでに終わったこと**は、各章の記録と git の履歴、本番反映の記録（[release-log.md](docs/decisions/release-log.md)）を参照。
 

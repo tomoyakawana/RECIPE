@@ -45,6 +45,7 @@ erDiagram
   recipes ||--o{ cook_logs : "作った記録（restrict）"
   recipes |o--o{ shopping_items : "材料から追加（set null）"
   auth_users ||--o| user_settings : "設定（cascade）"
+  auth_users ||--o{ push_subscriptions : "通知の宛先（cascade）"
 
   recipes {
     uuid id PK
@@ -103,12 +104,19 @@ erDiagram
     uuid user_id PK
     boolean secret_mode
   }
+  push_subscriptions {
+    uuid id PK
+    uuid user_id FK
+    text endpoint
+    text p256dh
+    text auth
+  }
   auth_users {
     uuid id PK
   }
 ```
 
-- `auth_users` は Supabase の認証のテーブル（`auth.users`）。図では `user_settings` との関係だけ描いた。作成者の列（`created_by`・`added_by`・`requested_by`・`cooked_by`・`updated_by`）も、すべて `auth.users (id)` を参照している
+- `auth_users` は Supabase の認証のテーブル（`auth.users`）。図では `user_settings`・`push_subscriptions` との関係だけ描いた。作成者の列（`created_by`・`added_by`・`requested_by`・`cooked_by`・`updated_by`）も、すべて `auth.users (id)` を参照している
 - 括弧の中は、レシピ（またはユーザー）を物理削除したときの動き。レシピは普段は論理削除なので、物理削除は確認用のデータを消すときなどに限られる
 - `created_at`・`updated_at` は図では省略
 
@@ -220,6 +228,19 @@ erDiagram
 | `secret_mode` | boolean | ✓ | `false` | シークレットモード。オンなら「リクエスト」のタブを出さない |
 | `updated_at` | timestamptz | ✓ | `now()` | 更新のたびにトリガーで自動更新 |
 
+### push_subscriptions：通知の宛先（端末ごと）
+
+設定画面の「この端末に通知する」をオンにすると1行でき、オフ（またはログアウト）で消える。1人が複数の端末を持てる。通知を送るのは Edge Function `notify-partner`（相手の宛先を service_role で読む。送って 410 が返った宛先は消す）。
+
+| 列 | 型 | 必須 | 既定値 | 制約・説明 |
+|---|---|---|---|---|
+| `id` | uuid | ✓ | `gen_random_uuid()` | 主キー |
+| `user_id` | uuid | ✓ | `auth.uid()` | 端末の持ち主。`auth.users`。ユーザーが消えたら一緒に消える（cascade）。索引あり |
+| `endpoint` | text | ✓ | | 通知サービスの宛先の URL（端末・ブラウザごとに1つ）。一意。`https://` で始まる |
+| `p256dh` | text | ✓ | | 通知の中身を暗号化するための、端末側の鍵 |
+| `auth` | text | ✓ | | 同上 |
+| `created_at` | timestamptz | ✓ | `now()` | |
+
 ---
 
 ## DB 関数
@@ -248,6 +269,7 @@ GRANT（テーブルや関数を使えるか）と RLS（どの行に触れる�
 | `recipes`・`recipe_ingredients`・`recipe_steps`・`todo_items`・`cook_logs`・`shopping_items` | なし | 読む・足す・変える・消す |
 | `shared_notes` | なし | 読む・変える |
 | `user_settings` | なし | 読む・足す・変える |
+| `push_subscriptions` | なし | 読む・足す・消す（オン＝足す、オフ＝消すので、変えるは要らない） |
 | DB 関数（`set_updated_at` 以外） | なし | 実行できる |
 | `set_updated_at` | なし | なし（トリガーとしてだけ動く） |
 
@@ -263,6 +285,7 @@ GRANT（テーブルや関数を使えるか）と RLS（どの行に触れる�
 | `recipes`・`recipe_ingredients`・`recipe_steps`・`todo_items`・`cook_logs`・`shopping_items` | ログイン済みなら全操作できる |
 | `shared_notes` | ログイン済みなら読める・書き換えられる（足す・消すはできない） |
 | `user_settings` | 自分の行だけ読める・作れる・変えられる（`user_id = auth.uid()`） |
+| `push_subscriptions` | 自分の行だけ読める・足せる・消せる（`user_id = auth.uid()`）。相手の宛先は Edge Function が service_role で読む |
 
 ---
 

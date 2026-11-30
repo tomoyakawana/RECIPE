@@ -22,7 +22,7 @@
 | リクエスト | `/todo` | `src/pages/Todo/` | 食べたい料理の一覧。カレンダーで作る日を決め、作ったら「作った！」 |
 | メモ | `/memo` | `src/pages/Memo/` | 🛒 買い物リストと、夫婦で共有する 📝 メモ |
 | 作ったご飯 | `/history` | `src/pages/History/` | 「作った！」の記録の一覧 |
-| 設定 | `/settings` | `src/pages/Settings/` | ログイン中のメールアドレス、シークレットモード、バージョン、ログアウト |
+| 設定 | `/settings` | `src/pages/Settings/` | ログイン中のメールアドレス、シークレットモード、この端末に通知する、バージョン、ログアウト |
 
 ルートの定義は `src/App.tsx`。ログイン以外の画面は、共通の枠（`src/components/layout/MainLayout/`）の中に表示する。枠のナビは、iPhone では下のタブ、タブレットの幅（768px〜）では上のメニュー、PC の幅（1024px〜）では左のサイドバー。
 
@@ -48,6 +48,7 @@ flowchart TD
   List -->|レシピを押す| Detail
   List -->|＋ 追加| New
   New -->|保存・キャンセル| List
+  New -->|新規リクエストで保存| Todo
   Detail -->|編集| Edit
   Detail -->|削除| List
   Edit -->|保存・キャンセル| Detail
@@ -63,7 +64,7 @@ flowchart TD
 | ルール | 内容 | 場所 |
 |---|---|---|
 | ログインしていないとき | ログイン以外の画面を開くと `/login` へ移す。ログインしたら、開こうとしていた画面へ戻す | `src/components/common/RequireAuth.tsx`、`src/pages/Login/` |
-| 保存した後の移り先 | 追加したら一覧、編集したら詳細へ。どちらも履歴を置き換える（「戻る」でフォームに戻らない） | `src/pages/RecipeForm/`（理由は [decisions/ai-import.md](../decisions/ai-import.md)「保存した後の移り先」） |
+| 保存した後の移り先 | 追加したら一覧、編集したら詳細へ。「🙋 新規リクエスト」をオンにして追加したら、リクエストへ（シークレットモードの人は一覧へ）。どれも履歴を置き換える（「戻る」でフォームに戻らない） | `src/pages/RecipeForm/`（理由は [decisions/ai-import.md](../decisions/ai-import.md)「保存した後の移り先」） |
 | フォームのキャンセル | 「‹ キャンセル」で、追加なら一覧、編集なら詳細へ戻る（保存しない） | `src/pages/RecipeForm/` |
 | スクロールの位置 | 画面を移ったら一番上から見せる。「戻る」（iPhone の左端からのスワイプも）のときは、元の位置をブラウザに任せる | `src/components/layout/MainLayout/`（[decisions/ai-import.md](../decisions/ai-import.md)「保存した後は一番上から見せる」） |
 | 詳細の「戻る」 | 来た画面（一覧・リクエスト・作ったご飯）へ戻る | `src/pages/RecipeDetail/` |

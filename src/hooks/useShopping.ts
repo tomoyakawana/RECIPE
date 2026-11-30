@@ -6,6 +6,7 @@ import {
 import type { ShoppingItem } from '../types/shopping';
 import { dbErrorMessage } from '../utils/dbError';
 import { useToast } from './useToast';
+import { notifyInBackground } from './usePush';
 
 export const shoppingKeys = {
   items: ['shoppingItems'] as const,
@@ -30,11 +31,21 @@ const useShoppingMutation = <Vars, Result>(mutationFn: (vars: Vars) => Promise<R
   });
 };
 
-export const useAddShoppingItem    = () => useShoppingMutation(addShoppingItem);
+// 手で1品足したら、相手に「〇〇が追加されました」
+export const useAddShoppingItem = () => useShoppingMutation(async (vars: { name: string; amount?: string }) => {
+  const itemId = await addShoppingItem(vars);
+  notifyInBackground({ kind: 'added', itemId });
+});
+
 export const useRemoveShoppingItem = () => useShoppingMutation(deleteShoppingItem);
 export const useClearChecked       = () => useShoppingMutation(deleteCheckedItems);
-/** 「🙋 リクエストの材料から追加」。mutate の onSuccess で追加した件数を受け取れる */
-export const useAddTodoIngredients = () => useShoppingMutation(addTodoIngredients);
+
+/** 「🙋 リクエストの材料から追加」。mutate の onSuccess で追加した件数を受け取れる。1品以上入ったら、まとめて1件だけ相手に知らせる */
+export const useAddTodoIngredients = () => useShoppingMutation(async () => {
+  const count = await addTodoIngredients();
+  if (count > 0) notifyInBackground({ kind: 'addedFromRequests', count });
+  return count;
+});
 
 /**
  * 買った／まだ のチェック
@@ -53,6 +64,10 @@ export const useToggleChecked = () => {
         old?.map(i => (i.id === itemId ? { ...i, checked } : i)),
       );
       return { previous };
+    },
+    // 買った（チェックを付けた）ときだけ、相手に「〇〇を買いました」。外したときは送らない
+    onSuccess : (_data, { itemId, checked }) => {
+      if (checked) notifyInBackground({ kind: 'bought', itemId });
     },
     onError   : (error, _vars, context) => {
       if (context?.previous) queryClient.setQueryData(shoppingKeys.items, context.previous);

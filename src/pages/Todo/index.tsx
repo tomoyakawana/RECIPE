@@ -17,6 +17,7 @@ import { addDays, fmtYmd, todayYmd } from '../../utils/date';
 import { pickRecipeStyle } from '../../utils/recipeStyle';
 import RecipePhoto from '../../components/common/RecipePhoto';
 import FloatingActions from '../../components/common/FloatingActions';
+import { SparkleIcon } from '../../components/common/icons';
 
 /* ---- リクエストの 1件 ---- */
 type CardProps = {
@@ -30,45 +31,59 @@ type CardProps = {
 };
 
 // 上の段：料理名と ✕／下の段：予定日と「作った！」（狭い iPhone でも料理名が切れにくいように2段にする）
-const TodoCard = ({ item, recipe, onDate, onRemove, onCooked, busy }: CardProps) => (
-  <li className="flex gap-3 rounded-2xl bg-white p-2.5 shadow-sm shadow-stone-900/5">
-    <Link to={`/recipes/${recipe.id}`} className="shrink-0">
-      <RecipePhoto imagePath={recipe.imagePath} tags={recipe.tags} size="small" className="size-18 rounded-xl" emojiSize="text-3xl" />
-    </Link>
-    <div className="flex min-w-0 flex-1 flex-col justify-between gap-1.5">
-      <div className="flex items-start gap-1">
-        <div className="min-w-0 flex-1 pt-1">
-          <Link to={`/recipes/${recipe.id}`} className="block truncate font-bold">{recipe.title}</Link>
-          {/* レシピのひとことメモ（作るときに思い出せるように、1行だけ小さく） */}
-          {item.requestedBy && (
-            <span className="mt-0.5 inline-block rounded-full bg-amber-100 px-2 py-0.5 text-[11px] font-bold text-amber-700">🙋 食べたい！</span>
-          )}
-          {recipe.note && <p className="truncate text-xs text-stone-500">💬 {recipe.note}</p>}
+const TodoCard = ({ item, recipe, onDate, onRemove, onCooked, busy }: CardProps) => {
+  // 作り方がまだないレシピ（名前だけでリクエストしたもの）は、提案の「新作」と同じ見た目にする（#73）
+  const isNew = recipe.steps.length === 0;
+
+  return (
+    <li className={`flex gap-3 rounded-2xl bg-white p-2.5 ${isNew ? 'border border-dashed border-orange-300' : 'shadow-sm shadow-stone-900/5'}`}>
+      <Link to={`/recipes/${recipe.id}`} className="shrink-0">
+        {isNew ? (
+          <div className="flex size-18 items-center justify-center rounded-xl bg-orange-50 text-brand">
+            <SparkleIcon size={28} />
+          </div>
+        ) : (
+          <RecipePhoto imagePath={recipe.imagePath} tags={recipe.tags} size="small" className="size-18 rounded-xl" emojiSize="text-3xl" />
+        )}
+      </Link>
+      <div className="flex min-w-0 flex-1 flex-col justify-between gap-1.5">
+        <div className="flex items-start gap-1">
+          <div className="min-w-0 flex-1 pt-1">
+            <Link to={`/recipes/${recipe.id}`} className="block truncate font-bold">{recipe.title}</Link>
+            {isNew && (
+              <span className="mt-0.5 mr-1 inline-block rounded-full bg-linear-to-br from-brand to-amber-400 px-2 py-0.5 text-[11px] font-bold text-white">新作</span>
+            )}
+            {item.requestedBy && (
+              <span className="mt-0.5 inline-block rounded-full bg-amber-100 px-2 py-0.5 text-[11px] font-bold text-amber-700">🙋 食べたい！</span>
+            )}
+            {/* レシピのひとことメモ（作るときに思い出せるように、1行だけ小さく） */}
+            {recipe.note && <p className="truncate text-xs text-stone-500">💬 {recipe.note}</p>}
+          </div>
+          <button
+            type="button"
+            onClick={onRemove}
+            disabled={busy}
+            aria-label="リストから外す"
+            className="-mt-1 -mr-1 flex size-9 shrink-0 items-center justify-center rounded-full text-sm text-stone-400"
+          >
+            ✕
+          </button>
         </div>
-        <button
-          type="button"
-          onClick={onRemove}
-          disabled={busy}
-          aria-label="リストから外す"
-          className="-mt-1 -mr-1 flex size-9 shrink-0 items-center justify-center rounded-full text-sm text-stone-400"
-        >
-          ✕
-        </button>
+        <div className="flex items-center justify-between gap-2">
+          <DatePill value={item.plannedOn} onChange={onDate} />
+          <button
+            type="button"
+            onClick={onCooked}
+            disabled={busy}
+            className="min-h-9 shrink-0 rounded-full bg-brand px-4 text-sm font-bold text-white disabled:opacity-50"
+          >
+            作った！
+          </button>
+        </div>
       </div>
-      <div className="flex items-center justify-between gap-2">
-        <DatePill value={item.plannedOn} onChange={onDate} />
-        <button
-          type="button"
-          onClick={onCooked}
-          disabled={busy}
-          className="min-h-9 shrink-0 rounded-full bg-brand px-4 text-sm font-bold text-white disabled:opacity-50"
-        >
-          作った！
-        </button>
-      </div>
-    </div>
-  </li>
-);
+    </li>
+  );
+};
 
 const TodoPage = () => {
   const todoQuery    = useTodoItems();

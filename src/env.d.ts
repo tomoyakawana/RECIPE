@@ -6,6 +6,8 @@
 interface ImportMetaEnv {
   readonly VITE_SUPABASE_URL            : string;
   readonly VITE_SUPABASE_PUBLISHABLE_KEY: string;
+  // Web Push（#12）の公開鍵。通知の宛先を作るときにブラウザへ渡す（公開してよい鍵）
+  readonly VITE_VAPID_PUBLIC_KEY        : string;
 }
 
 interface ImportMeta {

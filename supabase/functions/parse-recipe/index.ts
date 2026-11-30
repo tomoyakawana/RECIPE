@@ -1,5 +1,5 @@
 /**
- * parse-recipe：文章や写真、レシピサイトの URL から、レシピの下書き（料理名・材料・手順など）を作る
+ * parse-recipe：文章や写真、レシピサイトの URL、YouTube の動画から、レシピの下書き（料理名・材料・手順など）を作る
  *
  * Gemini を呼ぶのはこの関数の1か所だけ（SSAM の ai_service.py と同じ考え方）。
  * API キーは Supabase の Secrets（GEMINI_API_KEY）にだけ置き、フロントには渡さない。
@@ -41,6 +41,11 @@ const FETCH_TIMEOUT_MS = 15_000;                 // ページを待つ時間
 const MAX_PAGE_BYTES   = 3_000_000;              // ページの大きさの上限（今の5サイトは 75〜340KB）
 const MAX_REDIRECTS    = 3;                      // 転送（www の付け外しなど）を追う回数
 
+// YouTube：ページは読まず、動画の URL をそのまま Gemini に渡す（#78）
+// 説明欄は読まない（YouTube の API で取ったデータからレシピを作るのは、YouTube の規約に合わないため。docs/decisions/ai-import.md）
+const YOUTUBE_HOSTS = ['youtube.com', 'www.youtube.com', 'm.youtube.com', 'youtu.be'];
+const YOUTUBE_ID    = /^[A-Za-z0-9_-]{11}$/;   // 動画の id は、英数字と - _ の11文字
+
 // ────────────────────────────────────────────────
 // 入力の検証：文章か画像のどちらか
 // ────────────────────────────────────────────────
@@ -53,8 +58,10 @@ const InputSchema = z.union([
   z.object({ url: z.string().trim().min(1).max(2_000), existingTags: ExistingTagsSchema }),
 ]);
 
-// Gemini に渡すのは文章か画像（URL は先にページを取りに行き、文章にしてから渡す）
-type GeminiInput = Exclude<z.infer<typeof InputSchema>, { url: string }>;
+// Gemini に渡すのは文章・画像・YouTube の動画（レシピサイトの URL は、先にページを取りに行き、文章にしてから渡す）
+type GeminiInput =
+  | Exclude<z.infer<typeof InputSchema>, { url: string }>
+  | { videoUrl: string; existingTags?: string[] };
 
 // ────────────────────────────────────────────────
 // 出力の検証：Gemini の答えを、そのまま信用しない
@@ -97,9 +104,10 @@ const GEMINI_RESPONSE_SCHEMA = {
   required: ['isRecipe', 'title', 'cookMinutes', 'servings', 'tags', 'ingredients', 'steps'],
 };
 
-const PROMPT = `あなたは料理レシピの整理係です。与えられた文章または画像から、レシピを読み取って JSON で返してください。
+const PROMPT = `あなたは料理レシピの整理係です。与えられた文章・画像・動画から、レシピを読み取って JSON で返してください。
 ルール：
 - 書かれていないことを推測で足さない（分量が書かれていなければ amount は空文字、時間や人数がなければ null）
+- 動画のときは、話している内容と、画面に出る文字（テロップ）から読み取る
 - 材料は「名前」と「分量」に分ける（例：「豚ロース 300g」→ name: 豚ロース, amount: 300g）
 - 材料名に付いた ★・☆・◎・(A) などの印は、作り方の中で「★を加える」のように使われるので、消さずに名前に残す（例：「★ごま油 大さじ1」→ name: ★ごま油, amount: 大さじ1／「(A)しょうゆ 大さじ2」→ name: (A)しょうゆ, amount: 大さじ2）
 - 写真の文字認識などで、材料名だけが続いた後に分量だけが続いている場合は、上から順番に対応づける（1番目の材料名と1番目の分量、2番目と2番目…）
@@ -121,6 +129,30 @@ class UserFacingError extends Error {
 // ────────────────────────────────────────────────
 const NOT_SUPPORTED_MESSAGE =
   'このサイトはまだ URL での取り込みに対応していません。レシピの文章をコピーして「📋 テキスト」に貼ってください';
+
+// YouTube の動画の URL なら、Gemini に渡す形（https://www.youtube.com/watch?v=id）にそろえて返す。YouTube でなければ null
+// 受け付ける形：youtube.com/watch?v=id・youtube.com/shorts/id・youtu.be/id（?si= など、後ろに付いているものは捨てる）
+const toYouTubeUrl = (raw: string): string | null => {
+  let url: URL;
+  try {
+    url = new URL(raw);
+  } catch {
+    return null;   // URL の形でなければ、ここでは何もしない（エラーは checkUrl で出す）
+  }
+  const host = url.hostname.toLowerCase();
+  if (!YOUTUBE_HOSTS.includes(host)) return null;
+
+  // 動画の id の場所は、URL の形ごとに違う
+  const id = host === 'youtu.be'
+    ? url.pathname.slice(1)                               // youtu.be/id
+    : url.pathname === '/watch'
+      ? url.searchParams.get('v')                         // youtube.com/watch?v=id
+      : url.pathname.match(/^\/shorts\/([^/]+)/)?.[1];    // youtube.com/shorts/id
+  if (!id || !YOUTUBE_ID.test(id)) {
+    throw new UserFacingError('YouTube の動画の URL ではないようです。動画のページの URL を貼ってください', 400);
+  }
+  return `https://www.youtube.com/watch?v=${id}`;
+};
 
 // URL を確かめる：https で、許可したサイトだけ
 const checkUrl = (raw: string): URL => {
@@ -271,10 +303,16 @@ const callGemini = async (input: GeminiInput): Promise<RecipeDraft> => {
 
   const userPart = 'text' in input
     ? { text: input.text }
-    : { inline_data: { mime_type: input.mimeType, data: input.imageBase64 } };
+    : 'videoUrl' in input
+      ? { file_data: { file_uri: input.videoUrl } }   // YouTube の URL を渡すと、Gemini が映像と音声を見る
+      : { inline_data: { mime_type: input.mimeType, data: input.imageBase64 } };
 
   // ログ用：何を、どれくらいの大きさで送ったか（中身や API キーはログに出さない）
-  const kind    = 'text' in input ? `text chars=${input.text.length}` : `image base64chars=${input.imageBase64.length}`;
+  const kind = 'text' in input
+    ? `text chars=${input.text.length}`
+    : 'videoUrl' in input
+      ? `video ${input.videoUrl}`
+      : `image base64chars=${input.imageBase64.length}`;
   const started = Date.now();
 
   let res: Response;
@@ -298,6 +336,11 @@ const callGemini = async (input: GeminiInput): Promise<RecipeDraft> => {
   }
 
   if (res.status === 429) throw new UserFacingError('AI の利用回数の上限に達しました。しばらく時間をおいてお試しください', 429);
+  // 動画を読めない（非公開・限定公開・存在しない など）。Gemini は 403 や 400 を返す
+  if ('videoUrl' in input && (res.status === 403 || res.status === 400)) {
+    console.error('[parse-recipe] video error', res.status, (await res.text()).slice(0, 500));
+    throw new UserFacingError('動画を読み取れませんでした。公開されている動画か確かめてください', 422);
+  }
   if (!res.ok) {
     console.error('[parse-recipe] Gemini error', `model=${MODEL}`, res.status, (await res.text()).slice(0, 500));
     throw new UserFacingError('AI での読み取りに失敗しました。もう一度お試しください', 502);
@@ -353,11 +396,17 @@ export default {
     }
 
     try {
-      // URL のときは、先にページを取りに行って文章にしてから AI に渡す
-      const data  = input.data;
-      const draft = 'url' in data
-        ? await callGemini({ text: recipeTextFromPage(await fetchPage(checkUrl(data.url))), existingTags: data.existingTags })
-        : await callGemini(data);
+      // URL のときは、YouTube なら動画として渡す。それ以外は、ページを取りに行って文章にしてから渡す
+      const data = input.data;
+      let draft: RecipeDraft;
+      if ('url' in data) {
+        const videoUrl = toYouTubeUrl(data.url);
+        draft = videoUrl
+          ? await callGemini({ videoUrl, existingTags: data.existingTags })
+          : await callGemini({ text: recipeTextFromPage(await fetchPage(checkUrl(data.url))), existingTags: data.existingTags });
+      } else {
+        draft = await callGemini(data);
+      }
       return Response.json({ draft });
     } catch (e) {
       if (e instanceof UserFacingError) return Response.json({ error: e.message }, { status: e.status });
