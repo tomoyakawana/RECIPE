@@ -108,7 +108,8 @@ const ShoppingList = () => {
                   className="size-5 shrink-0 accent-brand"
                 />
                 <span className={`min-w-0 flex-1 ${item.checked ? 'text-stone-400 line-through' : ''}`}>
-                  <span className="block truncate">
+                  {/* 長い品名も読めるように、1行に切らずに折り返す（#92） */}
+                  <span className="block break-words">
                     {item.name}
                     {item.amount && <span className="ml-2 text-sm text-stone-500">{item.amount}</span>}
                   </span>

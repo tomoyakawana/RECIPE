@@ -79,6 +79,16 @@
 - 確認：main にマージ後、Cloudflare Pages の成功と、本番の配信物に `1.3.0`・「献立の提案」・「このレシピを削除」が入っていること
 - 次（v1.4）：通知、YouTube の動画から取り込む（#78）
 
+## 2026-11-30：PR #88 ＋ PR #89（**v1.4**：通知・YouTube から取り込む・名前だけでリクエスト）
+- マージコミット `7974407`、タグ `v1.4`、GitHub の Release を作成。閉じた Issue：#12（買い物リストの通知、PR #83）・#82（リクエストの通知、PR #84）・#78（YouTube から取り込む、PR #85）・#73（名前だけでリクエスト、PR #87）。どれもリリース PR #89 の Closes。マイルストーン v1.4 も閉じた
+- **本番の側は全部先に反映済み**だったので、main のマージは画面を出すだけだった（11-30 に `functions list`・`migration list --linked` で確認）
+  - DB：#12 のマイグレーション（`20261128053651_add_push_subscriptions.sql`）を、develop にマージする前に db push（11-28、川名さん）
+  - Edge Function：notify-partner 版 5（11-29 06:56 UTC。#12・#82）、parse-recipe 版 9（11-29 08:02 UTC。#78）。どちらも最後のコミットの後のデプロイ。試作の push-test は本番から削除
+  - 設定：Supabase の Secrets `VAPID_KEYS`、Cloudflare Pages の変数 `VITE_VAPID_PUBLIC_KEY`（本番・プレビューで別々に入れる。[notifications.md](notifications.md)）
+- バージョンは先に上げた（PR #88 で develop へ → #89 で main へ）
+- 確認：main にマージ後、Cloudflare Pages の成功と、本番の配信物に `1.4.0`・「新規リクエスト」・「この端末に通知する」・YouTube が入っていること。川名さんが iPhone の本番の画面で、バージョン・通知・新規リクエスト・YouTube の取り込みを確認（11-30）
+- 次（v1.5）：まだ決めていない。候補は #86（提案の「新作」の ＋ からリクエストに入れる）
+
 ## 受け入れたリスク
 | 項目 | 内容 | 判断 |
 |---|---|---|
