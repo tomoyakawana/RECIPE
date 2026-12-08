@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import type { RecipeRow } from './recipes';
-import { toRecipe } from './toRecipe';
+import type { RecipeRow } from '../api/recipes';
+import { toRecipe } from '../api/toRecipe';
 
 // テスト用の1行を作る。変えたい列だけ渡せば、残りは既定の値になる
 const makeRow = (overrides: Partial<RecipeRow> = {}): RecipeRow => ({

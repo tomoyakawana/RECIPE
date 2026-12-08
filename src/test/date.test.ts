@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { addDays, fmtYmd, parseYmd, toYmd, todayYmd } from './date';
+import { addDays, fmtYmd, parseYmd, toYmd, todayYmd } from '../utils/date';
 
 describe('toYmd', () => {
   it('1桁の月・日は0を付けて2桁にする', () => {

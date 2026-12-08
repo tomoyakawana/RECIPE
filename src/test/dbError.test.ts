@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { dbErrorMessage } from './dbError';
+import { dbErrorMessage } from '../utils/dbError';
 
 // describe：テストをまとめる箱（何のテストか）
 describe('dbErrorMessage', () => {
