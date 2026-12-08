@@ -1,5 +1,5 @@
 # CI：PR と develop への push のたびに、壊れていないかを自動で確かめる
-#   web           … フロントの lint とビルド（ビルドの中で TypeScript の型チェックも走る）
+#   web           … フロントの lint とテストとビルド（ビルドの中で TypeScript の型チェックも走る）
 #   edge-functions … Edge Function の型チェック（手元に Deno がないので、ここで確かめる）
 #
 # 無料プランの private リポジトリでは月 2,000 分まで。使い切っても支払い方法がなければ止まるだけ（課金されない）
@@ -21,7 +21,7 @@ concurrency:
 
 jobs:
   web:
-    name: フロント（lint・ビルド）
+    name: フロント（lint・テスト・ビルド）
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -33,6 +33,7 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run lint
+      - run: npm test
       - run: npm run build
 
   edge-functions:
