@@ -1,4 +1,4 @@
-# 開発の進め方（CI・SQL のテスト・バージョン・ローカルの開発環境）
+# 開発の進め方（CI・フロントのテスト・SQL のテスト・バージョン・ローカルの開発環境）
 
 [← 目次（HANDOFF.md）](../../HANDOFF.md)
 
@@ -8,7 +8,7 @@
 
 | ジョブ | 中身 | いつ動くか |
 |---|---|---|
-| フロント（lint・ビルド） | `npm ci` → `npm run lint` → `npm run build`（ビルドの中で TypeScript の型チェックも走る） | PR を出したとき・更新したとき、develop に push したとき |
+| フロント（lint・テスト・ビルド） | `npm ci` → `npm run lint` → `npm test`（#37〜） → `npm run build`（ビルドの中で TypeScript の型チェックも走る） | PR を出したとき・更新したとき、develop に push したとき |
 | Edge Function（型チェック） | Deno で `deno check`（`supabase/functions/parse-recipe`） | 同上 |
 
 | 判断 | 理由 |
@@ -23,7 +23,7 @@
 | | CI（GitHub Actions） | デプロイ（Cloudflare Pages） |
 |---|---|---|
 | 役割 | 壊れていないかを**確かめるだけ**（どこにも公開しない） | 画面を**公開する** |
-| develop に push | lint・ビルド・型チェック | プレビュー環境（develop.recipe-dph.pages.dev）に反映 |
+| develop に push | lint・テスト・ビルド・型チェック | プレビュー環境（develop.recipe-dph.pages.dev）に反映 |
 | main に push | （PR の時点で実行済み） | 本番（recipe-dph.pages.dev）に反映 |
 
 - **2つはつながっていない。CI が ❌ でも Cloudflare は公開する。** なので、main にマージする前に PR の画面で CI が ✅ か必ず見る
@@ -40,6 +40,32 @@ docker run --rm -v "$PWD:/app" -w /app denoland/deno:2.9.8 deno check index.ts
 ```
 
 **未確認：** private リポジトリの無料プランで「CI が ✅ にならないとマージできない」設定（ブランチ保護）が使えるか。使えなくても、PR に結果が出るだけで十分役に立つ
+
+## フロントのテスト（Vitest）（2026-12-08〜、#37）
+
+**実行：** `npm test`（1回だけ）／`npm run test:watch`（保存するたびに動く）。VS Code の Vitest 拡張機能からも動かせる
+
+**いつ動かすか：** PR を出すと CI が動かす。**✅ になってからマージする**ので、リリースの前に必ず1回は通る
+
+**テストすること・しないこと**
+
+| | 対象 | 理由 |
+|---|---|---|
+| する | 計算や判断がある関数（日付、エラーの文言、レシピの変換の並べ替え・null の扱い） | 間違えても型チェックでは見つからない |
+| する | 直した不具合（同じ不具合を見つけるテストを、直すときに一緒に足す） | 同じ不具合をもう一度出さない |
+| しない | 列の名前を変えるだけの変換（`api/todo.ts`・`api/shopping.ts`・`api/history.ts`） | 型チェックでほとんど見つかる |
+| 別の Issue | 画面の部品（#40）、ブラウザで通しの操作（#41） | 道具が違うので分ける |
+| 対象外 | Edge Function | Deno で動くので、Vitest とは別の仕組みになる |
+
+| 判断 | 理由 |
+|---|---|
+| Vitest にした | Vite の設定をそのまま使えて、TypeScript もそのまま動く |
+| テストは `src/test/` に1つにまとめる | 最初は元のファイルの隣に置いたが、まとまっている方が見やすいので移した（川名さんの判断）。`src` の外に置くと型チェックの対象から外れる。増えて見づらくなったら、サブフォルダに分ける |
+| テスト名は日本語、テストデータはテストの中に書く | 失敗したときに何が壊れたかすぐ分かる。データが小さいので、別のファイルにしない |
+| `TZ=Asia/Tokyo` を付けて動かす | CI は UTC で動くので、付けないと手元と CI で日付の結果が変わることがある |
+| `toRecipe` を `api/recipes.ts` から別のファイルに出した | `recipes.ts` を読み込むと Supabase の接続も動き、環境変数がない CI ではエラーになる |
+
+- Vitest は型を確かめない。型は `npx tsc -b`（CI ではビルドの中）で見る
 
 ## SQL のテスト（2026-10-24〜）
 
