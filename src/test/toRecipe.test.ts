@@ -19,6 +19,7 @@ const makeRow = (overrides: Partial<RecipeRow> = {}): RecipeRow => ({
 });
 
 describe('toRecipe', () => {
+  // 1. 材料を position 2→1 の順で渡すと、1→2 の順に並べ直される
   it('材料は position の順に並べ直す', () => {
     const row = makeRow({
       recipe_ingredients: [
@@ -32,6 +33,7 @@ describe('toRecipe', () => {
     ]);
   });
 
+  // 2. 手順を position 2→1 の順で渡すと、1→2 の順に並べ直される
   it('手順も position の順に並べ直す', () => {
     const row = makeRow({
       recipe_steps: [
@@ -42,6 +44,7 @@ describe('toRecipe', () => {
     expect(toRecipe(row).steps).toEqual(['切る', '煮る']);
   });
 
+  // 3. 調理時間・人数・参考 URL・メモ・写真が null の行を渡すと、どれも undefined になる
   it('DB の null は undefined にする', () => {
     const recipe = toRecipe(makeRow({
       cook_minutes: null,
@@ -57,6 +60,7 @@ describe('toRecipe', () => {
     expect(recipe.imagePath).toBeUndefined();
   });
 
+  // 4. 既定の行（makeRow）を渡すと、cook_minutes → cookMinutes のように画面の名前で値が入る
   it('DB の列の名前を、画面の名前に変える', () => {
     const recipe = toRecipe(makeRow());
     expect(recipe.cookMinutes).toBe(30);

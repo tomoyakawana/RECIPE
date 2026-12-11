@@ -1,3 +1,4 @@
+/// <reference types="vitest/config" />
 import { readFileSync } from 'node:fs';
 import tailwindcss from '@tailwindcss/vite';
 import react from '@vitejs/plugin-react';
@@ -49,6 +50,11 @@ export default defineConfig({
       },
     }),
   ],
+  // テスト（Vitest）：画面の部品をブラウザの代わり（jsdom）で動かす
+  test: {
+    environment: 'jsdom',
+    setupFiles : ['./src/test/setup.ts'],
+  },
   server: {
     // iPhone から Mac の名前（例：MacBook-Pro.local）で開けるようにする。
     // IP アドレスは DHCP で変わるが、.local の名前（Bonjour）は変わらない。

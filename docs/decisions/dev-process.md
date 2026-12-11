@@ -16,6 +16,7 @@
 | 入れた | Claude が毎回手元でやっていたビルド・lint の確認を、GitHub でも二重に行う。**手元に Deno がなく、Edge Function の型チェックが一度もできていなかった**穴を埋める。現場ではほぼ必ずある仕組みで、練習にもなる |
 | Issue にしなかった | その場で作って終わる作業だったため（CLAUDE.md ルール8） |
 | Node は `.node-version` を読む | 手元・Cloudflare・GitHub の3か所でバージョンをそろえる |
+| 手元の Node は Homebrew の `node@24` | `.node-version` は「24」で、CI と Cloudflare は24系の最新を使う。Homebrew の `node` は最新の版（26）に上がってしまうので、24系に固定した `node@24` を使う（2026-12-09、#40。jsdom が Node 24.15 以上を求めたのがきっかけ）。上げるときは `brew upgrade node@24` |
 | 権限は読み取りだけ、10分で打ち切り、同じブランチの古い実行は止める | 安全と、無料枠の節約 |
 | SQL のテストは、まだ CI には入れていない | 2026-10-24 にテストはリポジトリに入った（下記）。CI に入れるには、GitHub 上で PostgreSQL を立ち上げる設定が要る。必要になったら足す |
 
@@ -41,7 +42,7 @@ docker run --rm -v "$PWD:/app" -w /app denoland/deno:2.9.8 deno check index.ts
 
 **未確認：** private リポジトリの無料プランで「CI が ✅ にならないとマージできない」設定（ブランチ保護）が使えるか。使えなくても、PR に結果が出るだけで十分役に立つ
 
-## フロントのテスト（Vitest）（2026-12-08〜、#37）
+## フロントのテスト（Vitest・React Testing Library）（2026-12-08〜、#37・#40）
 
 **実行：** `npm test`（1回だけ）／`npm run test:watch`（保存するたびに動く）。VS Code の Vitest 拡張機能からも動かせる
 
@@ -52,9 +53,10 @@ docker run --rm -v "$PWD:/app" -w /app denoland/deno:2.9.8 deno check index.ts
 | | 対象 | 理由 |
 |---|---|---|
 | する | 計算や判断がある関数（日付、エラーの文言、レシピの変換の並べ替え・null の扱い） | 間違えても型チェックでは見つからない |
+| する | 画面の部品・画面の出し分け（LoadError、TagSelector、レシピ一覧のボタン）。#40〜 | 人が iPhone で目で見ていた確認を、自動で毎回やる |
 | する | 直した不具合（同じ不具合を見つけるテストを、直すときに一緒に足す） | 同じ不具合をもう一度出さない |
 | しない | 列の名前を変えるだけの変換（`api/todo.ts`・`api/shopping.ts`・`api/history.ts`） | 型チェックでほとんど見つかる |
-| 別の Issue | 画面の部品（#40）、ブラウザで通しの操作（#41） | 道具が違うので分ける |
+| 別の Issue | ブラウザで通しの操作（#41） | 道具が違うので分ける |
 | 対象外 | Edge Function | Deno で動くので、Vitest とは別の仕組みになる |
 
 | 判断 | 理由 |
@@ -64,8 +66,45 @@ docker run --rm -v "$PWD:/app" -w /app denoland/deno:2.9.8 deno check index.ts
 | テスト名は日本語、テストデータはテストの中に書く | 失敗したときに何が壊れたかすぐ分かる。データが小さいので、別のファイルにしない |
 | `TZ=Asia/Tokyo` を付けて動かす | CI は UTC で動くので、付けないと手元と CI で日付の結果が変わることがある |
 | `toRecipe` を `api/recipes.ts` から別のファイルに出した | `recipes.ts` を読み込むと Supabase の接続も動き、環境変数がない CI ではエラーになる |
+| `it` の上に「番号．何を入れると、どうなるか」のコメントを付ける | どのテストが何を確かめているかを、順番と一緒に一目で分かるようにする（川名さんの希望、#40）。番号はファイルごとに 1 から通し。テストを途中に足したり消したりしたら、後ろの番号も振り直す（レビューで見る） |
 
 - Vitest は型を確かめない。型は `npx tsc -b`（CI ではビルドの中）で見る
+
+### 画面のテスト（#40）
+
+**道具：** React Testing Library（部品を画面に出して探す）、user-event（タップや入力をまねる）、jest-dom（`toBeInTheDocument` などの確かめ方）、jsdom（ブラウザの代わり）。設定は `vite.config.ts` の `test`、全テストの前に読むのは `src/test/setup.ts`
+
+**DB を使う画面は、`api/` を偽物にする（モック）**
+
+画面 → `hooks/`（TanStack Query）→ `api/`（Supabase とのやり取り）→ `supabaseClient.ts` と層が分かれているので、`api/` だけを差し替える。
+
+```tsx
+vi.mock('../api/settings');                              // このファイルの間だけ、api/settings.ts の関数を全部偽物にする
+vi.mocked(fetchSecretMode).mockResolvedValue(true);      // 「呼ばれたら true を返す」と決める
+renderWithProviders(<RecipeList />);                     // アプリと同じ仕組みで包んで出す（src/test/helpers.tsx）
+expect(await screen.findByRole('button', { name: '🙋 食べたい！' })).toBeInTheDocument();
+```
+
+| 案 | どこで差し替えるか | 判断 |
+|---|---|---|
+| A | `hooks/` | 選ばなかった。TanStack Query を通らないので、「読み込み中 → 表示」の流れが本物と違う |
+| **B** | **`api/`（`vi.mock`）** | **選んだ。** hooks と TanStack Query は本物のまま動く。道具が増えない。C# で Repository を Moq で差し替えるのと同じ考え方 |
+| C | 通信（MSW） | 選ばなかった。道具が増え、Supabase が返す JSON の形を手で書く手間が大きい |
+
+- **安全装置：** `setup.ts` で `supabaseClient.ts` を全テストで中身のない偽物にしている。テストから本番の DB に触ることはない（CI に接続先の環境変数がなくてもエラーにならない）
+- **道具箱（`src/test/helpers.tsx`）：** `renderWithProviders`（トースト・TanStack Query・ログイン情報・ルーターで包む。包む順番は `App.tsx` と同じ。キャッシュはテストごとに新しく、失敗してもやり直さない）、`makeRecipe`（テスト用のレシピを1件作る）、`MY_ID`（ログインしている人の id）
+
+**書き方の決まり**
+
+| | 使い分け |
+|---|---|
+| `getBy…` と `findBy…` | データが少し遅れて届く画面は `await screen.findBy…`（出てくるまで待つ）。すぐ出ているものは `getBy…` |
+| `getByRole` と `getByText` | ボタン・入力欄は `getByRole`（役割と名前で探す。見た目のクラスを変えても壊れにくい）。押せないただの文字は `getByText` |
+| `user`（user-event）と `fireEvent` | ふだんは `user.click`・`user.type`（人の操作をまねる）。まねできないもの（日本語の変換中の Enter など）だけ `fireEvent` |
+
+**テストが本当に見張っているかを確かめる：** 書いたら一度、本体をわざと壊して（例：`onClick` を消す）落ちることを見る。確かめたら元に戻す
+
+**未確認・気になること：** jsdom を使うようになって、テスト全体の時間が 85ms → 約 0.5 秒になった。今の規模では問題ない
 
 ## SQL のテスト（2026-10-24〜）
 
