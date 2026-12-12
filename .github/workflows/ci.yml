@@ -2,7 +2,7 @@
 #   web           … フロントの lint とテストとビルド（ビルドの中で TypeScript の型チェックも走る）
 #   edge-functions … Edge Function の型チェック（手元に Deno がないので、ここで確かめる）
 #
-# 無料プランの private リポジトリでは月 2,000 分まで。使い切っても支払い方法がなければ止まるだけ（課金されない）
+# public リポジトリなので、標準のランナー（ubuntu-latest）は無料（2026-12-12 公式で確認）。大きいランナー（larger runners）は有料なので使わない
 name: CI
 
 on:
