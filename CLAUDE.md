@@ -18,6 +18,7 @@ push は明示的に「プッシュして」と言われるまで実行しない
 ### 3. ブランチ運用：Issue ごとのブランチ → develop → main（2026-10-24〜）
 - 実装は **develop から切った Issue ごとのブランチ**で行う（`feature/issue-番号-短い英語`、不具合は `fix/issue-番号-…`。`#` はシェルや URL で特別な意味になるので使わない）
 - できたら **develop へ PR**（`Closes #番号`）。CI が通ってからマージ
+- PR の本文は [.github/pull_request_template.md](.github/pull_request_template.md) の形で書く（`gh pr create` ではテンプレートが自動で入らないので、Claude も同じ形で書く。#104）
 - リリースのときに **develop → main の PR**。**main に直接コミットしない**
 - 作業前に `git branch --show-current` で今いるブランチを確認する
 - ローカル（`npm run dev` / `npm run build` → `npm run preview`）で確認してから PR を出す
