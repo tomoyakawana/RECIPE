@@ -24,6 +24,22 @@ Supabase のような BaaS では、自前のサーバーのコードで守っ�
 - [ ] フロントに置くのは **URL と公開用キー（publishable key）だけ**（これは見られる前提のもの）
 - [ ] `.env.local` が git に入っていない（`.gitignore` の `*.local`）
 
+## 依存パッケージ（npm）（2026-12-12〜、#102）
+- [ ] `npm audit --omit=dev`（アプリの中に入るもの）が **0件**
+- [ ] `npm audit`（ビルドの道具も含む全部）で、新しく増えたものがないか見る。直すときは `npm audit fix`（**`--force` は付けない**）
+
+**#102 の判断（2026-12-12）**
+
+| 判断 | 理由 |
+|---|---|
+| react-router の high 2件（GHSA-2rq8-3rm6-2w8f・GHSA-qhgm-jj2j-75wj）は、このアプリには当てはまらない | Advisory の対象は Framework Mode（SSR）と RSC Mode。このアプリは `App.tsx` の `<BrowserRouter>`（Declarative Mode、ブラウザの中だけで画面を切り替える）なので、どちらにも当てはまらない |
+| それでも 8.4.0 → 8.5.4 に上げた | 当てはまらなくても、警告が出たままだと新しい警告に気づきにくい。パッチ版の更新で、画面の移動はローカルで確認した |
+| `package.json` の下限も `^8.5.4` に上げた | ロックファイルだけ上げても、`^8.4.0` のままだと「直る前の版でもよい」という意味が残る |
+| `npm audit fix` で、ビルドの道具（cross-spawn・fast-uri・serialize-javascript・terser）も一緒に上げた | 同じ仕組みで、範囲内の版に上がるだけ。cross-spawn の critical は Windows だけの問題。どれもビルドのときに動くだけで、iPhone に届くアプリの中には入らない |
+| vite-plugin-pwa の系統（glob・minimatch・workbox-build）の moderate 4件は直していない | `npm audit fix --force` は vite-plugin-pwa を 2.0.0 → 1.1.0 に**下げる**案を出す。下げると PWA の作りが変わるおそれがあるので、vite-plugin-pwa の新しい版を待つ。ビルドの道具なので、アプリの中には入らない |
+
+**Dependabot（GitHub が依存の脆弱性を知らせる仕組み）は、2026-12-12 時点でオフ。** 今回は `npm audit` を手で見て気づいた（#40 で道具を入れたとき）。オンにするかは別に考える
+
 ## 運用
 - [ ] **CI（GitHub Actions）が ✅** になっている（PR の画面、または Actions タブ）
 - [ ] マイグレーションはコミット済みのものだけを `db push` している
