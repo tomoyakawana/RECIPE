@@ -17,7 +17,7 @@
 | Issue にしなかった | その場で作って終わる作業だったため（CLAUDE.md ルール8） |
 | Node は `.node-version` を読む | 手元・Cloudflare・GitHub の3か所でバージョンをそろえる |
 | 手元の Node は Homebrew の `node@24` | `.node-version` は「24」で、CI と Cloudflare は24系の最新を使う。Homebrew の `node` は最新の版（26）に上がってしまうので、24系に固定した `node@24` を使う（2026-12-09、#40。jsdom が Node 24.15 以上を求めたのがきっかけ）。上げるときは `brew upgrade node@24` |
-| 権限は読み取りだけ、10分で打ち切り、同じブランチの古い実行は止める | 安全と、無料枠の節約 |
+| 権限は読み取りだけ、10分で打ち切り、同じブランチの古い実行は止める | 安全と、待ち時間を減らすため（~~無料枠の節約~~ public になって無料なので、2026-12-12 に理由を直した。#70） |
 | SQL のテストは、まだ CI には入れていない | 2026-10-24 にテストはリポジトリに入った（下記）。CI に入れるには、GitHub 上で PostgreSQL を立ち上げる設定が要る。必要になったら足す |
 
 **CI とデプロイの関係（混同しやすいので注意）**
@@ -30,7 +30,9 @@
 - **2つはつながっていない。CI が ❌ でも Cloudflare は公開する。** なので、main にマージする前に PR の画面で CI が ✅ か必ず見る
 - **画面は本番とプレビューで分かれているが、Supabase（DB・Edge Function）は1つだけ**（[database.md](database.md)「Supabase の構築」：プロジェクトは1つ）。DB につないだ後は、プレビューで試した操作も本物のデータに入る。Edge Function はデプロイした時点で本番にも効く。DB への差し替え（#18〜）のときに、テストデータの扱いを決める
 
-**無料枠（2026-10-23 公式で確認）：** private リポジトリは月 **2,000分**。使い切っても、支払い方法が登録されていなければ止まるだけで課金されない。1回あたり1分弱（フロント約32秒、Edge Function 約13秒）なので、十分に収まる
+**料金（2026-12-12 公式で確認、#70）：** **public リポジトリで、標準のランナー（`ubuntu-latest`）を使う分は無料**（[GitHub Actions の料金](https://docs.github.com/en/billing/concepts/product-billing/github-actions)：「The use of standard GitHub-hosted runners is free: In public repositories」）。上限の分数は書かれていない。有料になるのは大きいランナー（larger runners）を使ったときだけなので、使わない。1回あたり1分弱（フロント約20〜30秒、Edge Function 約10秒）
+
+~~**無料枠（2026-10-23 公式で確認）：** private リポジトリは月 **2,000分**。使い切っても、支払い方法が登録されていなければ止まるだけで課金されない。~~ → private だった頃の記述。今は public（参考：private の無料プランの枠は、2026-12-12 時点では「月 12ドル分」とお金で表されている。Linux で約2,000分）
 
 **使った部品の版：** `actions/checkout@v7`、`actions/setup-node@v7`、`denoland/setup-deno@v2`（Deno 2.x）
 
@@ -40,7 +42,9 @@
 docker run --rm -v "$PWD:/app" -w /app denoland/deno:2.9.8 deno check index.ts
 ```
 
-**未確認：** private リポジトリの無料プランで「CI が ✅ にならないとマージできない」設定（ブランチ保護）が使えるか。使えなくても、PR に結果が出るだけで十分役に立つ
+**「CI が ✅ にならないとマージできない」設定（2026-12-12、#70）：** public なので使える。main にはすでにルールセットがあり、PR が必須・削除と force push が禁止になっている。**CI を必須にするかは、まだ決めていない**（今は「✅ を見てからマージする」運用で守っている）。develop には設定がない
+
+~~**未確認：** private リポジトリの無料プランで「CI が ✅ にならないとマージできない」設定（ブランチ保護）が使えるか。使えなくても、PR に結果が出るだけで十分役に立つ~~ → private だった頃の記述
 
 ## PR のテンプレート（2026-12-12〜、#104）
 
