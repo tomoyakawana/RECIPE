@@ -70,7 +70,7 @@ npx supabase start -x logflare,vector  # 止まっていたら起動（Docker De
 
 ## ステージング環境（#77）
 
-develop のプレビュー（https://develop.recipe-dph.pages.dev）が使う、**本番とは別の Supabase**。本番のデータは見えず、試した操作も本番に入らない。理由と判断は [decisions/dev-process.md](decisions/dev-process.md)「ローカルの開発環境」。
+develop のプレビュー（https://develop.recipe-dph.pages.dev）が使う、**本番とは別の Supabase**。本番のデータは見えず、試した操作も本番に入らない。理由と判断は [decisions/dev-process.md](decisions/dev-process.md)「ステージング環境」。
 
 - 無料プランなので、**1週間使わないと止まる（Paused）**。使う前にダッシュボードで止まっていないか見て、止まっていれば **Resume project**（データはそのまま。止まってから1年以内なら戻せる）
 - ログインのユーザー：夫役 `otto@example.com`／妻役 `tsuma@example.com`。パスワードは**強いもの**（パスワード管理に保存。リポジトリには書かない）
@@ -86,7 +86,8 @@ develop のプレビュー（https://develop.recipe-dph.pages.dev）が使う、
 - できたら、ブラウザの URL（`…/project/<ここ>`）から project ref を控えて、ターミナルに入れる
 
 ```bash
-read -r "STAGING_REF?ステージングの project ref: "
+STAGING_REF=<project ref>     # = の前後に空白を入れない
+echo $STAGING_REF             # 入ったか確かめる
 ```
 
 **本番のプロジェクトと取り違えないように、この後のコマンドには必ず `--project-ref "$STAGING_REF"` を付ける。** `supabase link` はしない（本番につないだままにする）。
@@ -158,7 +159,7 @@ rm -rf "$T" && unset T STAGING_REF
 | 環境 | URL | 使いどころ |
 |---|---|---|
 | ローカル | http://localhost:5173 / iPhone からは http://&lt;Mac の名前&gt;.local:5173 | 実装しながら確認する |
-| プレビュー（develop） | https://develop.recipe-dph.pages.dev | PWA としての動作を iPhone で確かめる |
+| プレビュー（develop） | https://develop.recipe-dph.pages.dev | PWA としての動作を iPhone で確かめる。Supabase は**ステージング**（本番のデータは見えない） |
 | 本番（main） | https://recipe-dph.pages.dev | 夫婦で実際に使う |
 
 - iPhone からローカルを見るときは `npm run dev -- --host` で起動し、**http://&lt;Mac の名前&gt;.local:5173** を開く（同じ Wi-Fi に接続すること）

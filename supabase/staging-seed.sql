@@ -22,26 +22,26 @@ begin
   end if;
 end $$;
 
--- 2人の id（この SQL の間だけの一時的な表）
-create temp table seed_users on commit drop as
-select (select id from auth.users where email = 'otto@example.com')  as otto,
-       (select id from auth.users where email = 'tsuma@example.com') as tsuma;
+-- 2人の id は、使うところで毎回メールアドレスから引く
+--   一時的な表（create temp table … on commit drop）にまとめると、ダッシュボードの SQL Editor では、
+--   データは全部入ったのに最後に「relation "seed_users" does not exist」と出た（2026-12-13）。
+--   SQL Editor の中の動きは確かめられないので、一時的な表を使わない形にしている。
 
 -- ────────────────────────────────────────────────
 -- レシピ（材料・作り方つき）
 -- id を固定して、下のリクエストや履歴から参照する
 -- ────────────────────────────────────────────────
 insert into public.recipes (id, title, cook_minutes, servings, tags, is_favorite, source_url, note, created_by, deleted_at) values
-  ('a0000000-0000-0000-0000-000000000001', '肉じゃが',             40, 3, '{和食,牛肉}',     true,  null,                               '煮込む前に一度冷ますと味がしみる', (select otto from pg_temp.seed_users), null),
-  ('a0000000-0000-0000-0000-000000000002', '鮭のホイル焼き',       25, 2, '{和食,魚}',       false, null,                               null,                               (select tsuma from pg_temp.seed_users), null),
-  ('a0000000-0000-0000-0000-000000000003', 'カルボナーラ',         20, 2, '{パスタ,洋食}',   true,  'https://example.com/carbonara',    null,                               (select tsuma from pg_temp.seed_users), null),
-  ('a0000000-0000-0000-0000-000000000004', '麻婆豆腐',             20, 2, '{中華,豚肉}',     false, null,                               '辛さは豆板醤で調整',               (select otto from pg_temp.seed_users), null),
-  ('a0000000-0000-0000-0000-000000000005', 'ミネストローネ',       35, 4, '{スープ,洋食}',   false, null,                               null,                               (select tsuma from pg_temp.seed_users), null),
-  ('a0000000-0000-0000-0000-000000000006', '親子丼',               15, 2, '{和食,鶏肉}',     false, null,                               null,                               (select otto from pg_temp.seed_users), null),
-  ('a0000000-0000-0000-0000-000000000007', 'オムライス',           25, 2, '{洋食,卵}',       false, null,                               null,                               (select tsuma from pg_temp.seed_users), null),
-  ('a0000000-0000-0000-0000-000000000008', '回鍋肉',               20, 2, '{中華,豚肉}',     false, null,                               null,                               (select otto from pg_temp.seed_users), null),
+  ('a0000000-0000-0000-0000-000000000001', '肉じゃが',             40, 3, '{和食,牛肉}',     true,  null,                               '煮込む前に一度冷ますと味がしみる', (select id from auth.users where email = 'otto@example.com'), null),
+  ('a0000000-0000-0000-0000-000000000002', '鮭のホイル焼き',       25, 2, '{和食,魚}',       false, null,                               null,                               (select id from auth.users where email = 'tsuma@example.com'), null),
+  ('a0000000-0000-0000-0000-000000000003', 'カルボナーラ',         20, 2, '{パスタ,洋食}',   true,  'https://example.com/carbonara',    null,                               (select id from auth.users where email = 'tsuma@example.com'), null),
+  ('a0000000-0000-0000-0000-000000000004', '麻婆豆腐',             20, 2, '{中華,豚肉}',     false, null,                               '辛さは豆板醤で調整',               (select id from auth.users where email = 'otto@example.com'), null),
+  ('a0000000-0000-0000-0000-000000000005', 'ミネストローネ',       35, 4, '{スープ,洋食}',   false, null,                               null,                               (select id from auth.users where email = 'tsuma@example.com'), null),
+  ('a0000000-0000-0000-0000-000000000006', '親子丼',               15, 2, '{和食,鶏肉}',     false, null,                               null,                               (select id from auth.users where email = 'otto@example.com'), null),
+  ('a0000000-0000-0000-0000-000000000007', 'オムライス',           25, 2, '{洋食,卵}',       false, null,                               null,                               (select id from auth.users where email = 'tsuma@example.com'), null),
+  ('a0000000-0000-0000-0000-000000000008', '回鍋肉',               20, 2, '{中華,豚肉}',     false, null,                               null,                               (select id from auth.users where email = 'otto@example.com'), null),
   -- 削除済み（作ったご飯の履歴にだけ残る）
-  ('a0000000-0000-0000-0000-000000000009', 'お試しの焼きそば',     15, 2, '{中華}',          false, null,                               null,                               (select otto from pg_temp.seed_users), now());
+  ('a0000000-0000-0000-0000-000000000009', 'お試しの焼きそば',     15, 2, '{中華}',          false, null,                               null,                               (select id from auth.users where email = 'otto@example.com'), now());
 
 insert into public.recipe_ingredients (recipe_id, position, name, amount) values
   ('a0000000-0000-0000-0000-000000000001', 0, '牛こま切れ肉', '200g'),
@@ -102,22 +102,22 @@ insert into public.todo_items (recipe_id, planned_on, added_by, requested_by)
 select t.recipe_id, (now() at time zone 'Asia/Tokyo')::date + t.days, t.added_by, t.requested_by
   from (values
     -- 昨日の予定（「作った！」を押し忘れている想定）
-    ('a0000000-0000-0000-0000-000000000005'::uuid, -1, (select tsuma from pg_temp.seed_users), null::uuid),
+    ('a0000000-0000-0000-0000-000000000005'::uuid, -1, (select id from auth.users where email = 'tsuma@example.com'), null::uuid),
     -- 今日の予定
-    ('a0000000-0000-0000-0000-000000000006'::uuid,  0, (select otto from pg_temp.seed_users), null::uuid),
+    ('a0000000-0000-0000-0000-000000000006'::uuid,  0, (select id from auth.users where email = 'otto@example.com'), null::uuid),
     -- 数日後の予定（妻役の「食べたい！」に日付を入れたもの）
-    ('a0000000-0000-0000-0000-000000000004'::uuid,  2, (select otto from pg_temp.seed_users), (select tsuma from pg_temp.seed_users)),
-    ('a0000000-0000-0000-0000-000000000002'::uuid,  5, (select tsuma from pg_temp.seed_users), null::uuid)
+    ('a0000000-0000-0000-0000-000000000004'::uuid,  2, (select id from auth.users where email = 'otto@example.com'), (select id from auth.users where email = 'tsuma@example.com')),
+    ('a0000000-0000-0000-0000-000000000002'::uuid,  5, (select id from auth.users where email = 'tsuma@example.com'), null::uuid)
   ) as t (recipe_id, days, added_by, requested_by);
 
 -- 日付未定（planned_on は null）
 insert into public.todo_items (recipe_id, planned_on, added_by, requested_by) values
   -- 妻役の「食べたい！」
-  ('a0000000-0000-0000-0000-000000000003', null, (select tsuma from pg_temp.seed_users), (select tsuma from pg_temp.seed_users)),
+  ('a0000000-0000-0000-0000-000000000003', null, (select id from auth.users where email = 'tsuma@example.com'), (select id from auth.users where email = 'tsuma@example.com')),
   -- 夫役の「食べたい！」
-  ('a0000000-0000-0000-0000-000000000007', null, (select otto from pg_temp.seed_users), (select otto from pg_temp.seed_users)),
+  ('a0000000-0000-0000-0000-000000000007', null, (select id from auth.users where email = 'otto@example.com'), (select id from auth.users where email = 'otto@example.com')),
   -- 印なし（レシピ画面から追加しただけ）
-  ('a0000000-0000-0000-0000-000000000008', null, (select otto from pg_temp.seed_users), null);
+  ('a0000000-0000-0000-0000-000000000008', null, (select id from auth.users where email = 'otto@example.com'), null);
 
 
 -- ────────────────────────────────────────────────
@@ -126,12 +126,12 @@ insert into public.todo_items (recipe_id, planned_on, added_by, requested_by) va
 insert into public.cook_logs (recipe_id, cooked_on, cooked_by)
 select l.recipe_id, (now() at time zone 'Asia/Tokyo')::date + l.days, l.cooked_by
   from (values
-    ('a0000000-0000-0000-0000-000000000001'::uuid,  -3, (select otto from pg_temp.seed_users)),
-    ('a0000000-0000-0000-0000-000000000002'::uuid,  -6, (select tsuma from pg_temp.seed_users)),
-    ('a0000000-0000-0000-0000-000000000003'::uuid, -10, (select tsuma from pg_temp.seed_users)),
-    ('a0000000-0000-0000-0000-000000000009'::uuid, -14, (select otto from pg_temp.seed_users)),
-    ('a0000000-0000-0000-0000-000000000001'::uuid, -20, (select otto from pg_temp.seed_users)),
-    ('a0000000-0000-0000-0000-000000000004'::uuid, -35, (select otto from pg_temp.seed_users))
+    ('a0000000-0000-0000-0000-000000000001'::uuid,  -3, (select id from auth.users where email = 'otto@example.com')),
+    ('a0000000-0000-0000-0000-000000000002'::uuid,  -6, (select id from auth.users where email = 'tsuma@example.com')),
+    ('a0000000-0000-0000-0000-000000000003'::uuid, -10, (select id from auth.users where email = 'tsuma@example.com')),
+    ('a0000000-0000-0000-0000-000000000009'::uuid, -14, (select id from auth.users where email = 'otto@example.com')),
+    ('a0000000-0000-0000-0000-000000000001'::uuid, -20, (select id from auth.users where email = 'otto@example.com')),
+    ('a0000000-0000-0000-0000-000000000004'::uuid, -35, (select id from auth.users where email = 'otto@example.com'))
   ) as l (recipe_id, days, cooked_by);
 
 
@@ -139,15 +139,15 @@ select l.recipe_id, (now() at time zone 'Asia/Tokyo')::date + l.days, l.cooked_b
 -- 買い物リスト・共有メモ
 -- ────────────────────────────────────────────────
 insert into public.shopping_items (name, amount, is_checked, recipe_id, created_by) values
-  ('鶏もも肉',   '1枚', false, 'a0000000-0000-0000-0000-000000000006', (select otto from pg_temp.seed_users)),
-  ('卵',         '3個', true,  'a0000000-0000-0000-0000-000000000006', (select otto from pg_temp.seed_users)),
-  ('牛乳',       null,  false, null,                                   (select tsuma from pg_temp.seed_users)),
-  ('トイレットペーパー', null, false, null,                            (select tsuma from pg_temp.seed_users));
+  ('鶏もも肉',   '1枚', false, 'a0000000-0000-0000-0000-000000000006', (select id from auth.users where email = 'otto@example.com')),
+  ('卵',         '3個', true,  'a0000000-0000-0000-0000-000000000006', (select id from auth.users where email = 'otto@example.com')),
+  ('牛乳',       null,  false, null,                                   (select id from auth.users where email = 'tsuma@example.com')),
+  ('トイレットペーパー', null, false, null,                            (select id from auth.users where email = 'tsuma@example.com'));
 
 -- 共有メモは、マイグレーションで空の1行が入っているので書き換える
 update public.shared_notes
    set body       = '週末にまとめ買い。お米があと少し',
-       updated_by = (select tsuma from pg_temp.seed_users)
+       updated_by = (select id from auth.users where email = 'tsuma@example.com')
  where id = 1;
 
 commit;

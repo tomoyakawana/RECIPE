@@ -28,7 +28,7 @@
 | main に push | （PR の時点で実行済み） | 本番（recipe-dph.pages.dev）に反映 |
 
 - **2つはつながっていない。CI が ❌ でも Cloudflare は公開する。** なので、main にマージする前に PR の画面で CI が ✅ か必ず見る
-- **画面は本番とプレビューで分かれているが、Supabase（DB・Edge Function）は1つだけ**（[database.md](database.md)「Supabase の構築」：プロジェクトは1つ）。DB につないだ後は、プレビューで試した操作も本物のデータに入る。Edge Function はデプロイした時点で本番にも効く。DB への差し替え（#18〜）のときに、テストデータの扱いを決める
+- ~~**画面は本番とプレビューで分かれているが、Supabase（DB・Edge Function）は1つだけ**（[database.md](database.md)「Supabase の構築」：プロジェクトは1つ）。DB につないだ後は、プレビューで試した操作も本物のデータに入る。Edge Function はデプロイした時点で本番にも効く。DB への差し替え（#18〜）のときに、テストデータの扱いを決める~~ → 2026-12-13 から、**プレビューは本番とは別の Supabase（ステージング）につながる**（下の「ステージング環境」。#77）
 
 **料金（2026-12-12 公式で確認、#70）：** **public リポジトリで、標準のランナー（`ubuntu-latest`）を使う分は無料**（[GitHub Actions の料金](https://docs.github.com/en/billing/concepts/product-billing/github-actions)：「The use of standard GitHub-hosted runners is free: In public repositories」）。上限の分数は書かれていない。有料になるのは大きいランナー（larger runners）を使ったときだけなので、使わない。1回あたり1分弱（フロント約20〜30秒、Edge Function 約10秒）
 
@@ -163,9 +163,14 @@ expect(await screen.findByRole('button', { name: '🙋 食べたい！' })).toBe
   - `v1.2`：#14（写真）・#29（カレンダーから予定を入れる）。#15（縦長のスクショ）は、今の取り込みで足りているため外し、優先度：低にした（2026-11-07）
 
 ### リリースの手順（2026-11-03、v1.1 の上げ忘れから）
+**Issue ごとの PR を develop にマージするとき**（2026-12-13〜、#77）
+- **マイグレーション・Edge Function を変えた PR は、develop にマージする前にステージングへ反映**する（`--project-ref` でステージングを指定。コマンドは [SETUP.md](../SETUP.md)「ステージング環境」の 3.・4. と同じ）→ develop のプレビューで確認
+- 入れ忘れると、プレビューの画面が古い DB・Edge Function のままで動かない（本番には影響しない）
+
+**リリースのとき**
 1. develop で `npm version 1.x.0 --no-git-tag-version`（package.json と package-lock.json の version を上げる）→ PR → develop にマージ
-2. **Edge Function を変えたときは、先に本番へ反映**（`npx supabase functions deploy parse-recipe --use-api` → `functions list` で版と verify_jwt を確認）→ develop のプレビューで確認
-3. **マイグレーションがあるときは、`db push` を先に**（確認を取ってから）
+2. **Edge Function を変えたときは、main にマージする前に本番へ反映**（`npx supabase functions deploy parse-recipe --use-api` → `functions list` で版と verify_jwt を確認）。~~develop のプレビューで確認~~（#77 の前は、プレビューも本番の Supabase を使っていたため。今は上のとおりステージングで確認済み）
+3. **マイグレーションがあるときは、main にマージする前に本番へ `db push`**（確認を取ってから）
 4. develop → main の PR（本文に Closes #…）→ CI が通ったらマージ
 5. 本番の画面で確認（設定画面のバージョンも）
 6. main のマージコミットにタグ `v1.x` を付け、GitHub の Release を作る（Generate release notes を元に）
@@ -190,9 +195,35 @@ expect(await screen.findByRole('button', { name: '🙋 食べたい！' })).toBe
 | 新規登録 | ローカルも閉じる（`config.toml` の `[auth] enable_signup = false`） | 本番に合わせる。ローカルのユーザーは seed で作る |
 | AI 取り込み | `supabase start` で Edge Function もローカルで動く。Gemini のキーは `supabase/functions/.env`（Git に入れない）に置く。**置かなければ AI 取り込みだけ使えない** | 最初は置かずに始める。キーの置き方は README |
 | 起動しないもの | `-x logflare,vector`（ログの集計） | メモリの節約。開発には使わない |
-| プレビュー（develop.recipe-dph.pages.dev） | **本番の DB のまま**（2026-10-27 川名さん了承） | 今回の範囲外。分けるなら Supabase のプロジェクトを増やすことになるので、無料枠を一次情報で確かめてから別に考える |
+| プレビュー（develop.recipe-dph.pages.dev） | ~~**本番の DB のまま**（2026-10-27 川名さん了承）~~ → 2026-12-13 から**ステージング**（下の「ステージング環境」。#77） | ~~今回の範囲外。分けるなら Supabase のプロジェクトを増やすことになるので、無料枠を一次情報で確かめてから別に考える~~ |
 
 **注意**
 - `npm run gen:types` は今までどおり本番（`--linked`）のスキーマから型を作る。マイグレーションを足したら、ローカルで確かめてから `db push` → `gen:types` の順は変わらない
 - `npx supabase db reset` で、ローカルの DB は**いつでも初期状態（マイグレーション＋seed）に戻せる**。開発中にデータを壊しても気にしなくてよい
 - 設定画面のメールアドレスが `@example.com` なら、ローカルにつながっている
+
+## ステージング環境（#77、2026-12-13〜）
+
+**develop のプレビュー（と Issue ごとのブランチのプレビュー）は、本番とは別の Supabase（`recipe-staging`）につなぐ。** 作り方・使い方は [SETUP.md](../SETUP.md)「ステージング環境」。
+
+**なぜ**
+- それまでプレビューは本番の DB を使っていた（上の「ローカルの開発環境」の表）。プレビューで試した保存・削除が本物のデータに入り、シークレットモードで隠している奥さんの予定も見えてしまう
+- マイグレーション・Edge Function を、本番より先に、本番に近い所（https・iPhone の PWA）で確かめられる
+- 現場でいう「ステージング環境」の練習。ローカル → ステージング → 本番の3段になる
+
+**決めたこと**
+
+| 項目 | 決めたこと | 理由 |
+|---|---|---|
+| 分け方 | Supabase のプロジェクトをもう1つ作る（`recipe-staging`）。本番は `recipe-production` に名前を変えた | 無料プランは、止まっていないプロジェクトを2つまで持てる（2026-12-12 に公式の料金ページで確認。変わることがあるので、増やすときは確かめ直す） |
+| リージョン | 本番と同じ Tokyo | 本番と同じ条件で確かめるため（作成の画面の初期値は Auto だったので、直して作った） |
+| つなぎ方 | Cloudflare Pages の **Preview** の環境変数（`VITE_SUPABASE_URL`・`VITE_SUPABASE_PUBLISHABLE_KEY`・`VITE_VAPID_PUBLIC_KEY`）をステージングの値にする | コードは変えずに済む。Preview の変数は本番以外のブランチ全部に効く |
+| CLI | `supabase link` はしない。ステージングへのコマンドには毎回 `--project-ref` を付ける | link は本番につないだまま（`gen:types` などが本番を前提にしている）。取り違えを防ぐ |
+| ユーザー | 夫役 `otto@example.com`・妻役 `tsuma@example.com` をダッシュボードで作る。**強いパスワード**（リポジトリに書かない）。新規登録は閉じる | プレビューの URL は誰でも開けるので、ローカルの `password123` は使わない |
+| ダミーデータ | [supabase/staging-seed.sql](../../supabase/staging-seed.sql) を SQL Editor で1回流す（中身はローカルの seed.sql と同じ、ユーザーを作らない） | ユーザーの id はメールアドレスから引く。レシピが入っている DB（本番）では最初の確認で止まる |
+| 鍵 | Gemini の鍵は本番と同じ。通知の鍵（VAPID）はステージング用に新しく作った | Gemini は新しく鍵を作らずに済ませた（ステージングで使った分も、同じ鍵の利用として数えられるので使い過ぎに注意）。通知の秘密の鍵は、本番のものをほかの場所に置かないために分けた |
+| 止まること | 無料プランは1週間使わないと止まる（Paused）。使う前にダッシュボードで見て、止まっていれば Resume | 止まってもデータは残る（1年以内なら戻せる） |
+
+**つまずいたこと（2026-12-13）**
+- staging-seed.sql をダッシュボードの SQL Editor で流すと、**データは全部入ったのに**、最後に `relation "seed_users" does not exist` と出た。最初は一時的な表（`create temp table … on commit drop`）に2人の id を入れていた。SQL Editor の中の動きは確かめられない（commit の後に何かが表を読みに行ったと推測）ので、一時的な表を使わない形に直した。ローカルの DB では、直した後も同じ件数が入ることを確かめた。**SQL Editor で直した後のファイルを流しては確かめていない**（ステージングには入っているので、流し直す必要がない）
+- 確認：develop のプレビューに `@example.com` のユーザーでログインでき、レシピがダミーになっていること、保存しても本番の画面が変わらないこと、AI の取り込みが動くことを確かめた
