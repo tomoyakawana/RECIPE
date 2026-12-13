@@ -106,7 +106,7 @@ SSAM は前半が `xxx_table`、後半が接尾辞なしで混在してしまっ
 ### プロジェクト
 | 項目 | 内容 |
 |---|---|
-| プロジェクト名 | WhatsEat |
+| プロジェクト名 | **recipe-production**（2026-12-12 に WhatsEat から変えた。ステージングの `recipe-staging` と対にして、ダッシュボードで取り違えないように。#77。名前は表示用で、URL・鍵は project ref で決まるので、アプリには影響しない） |
 | リージョン | **Northeast Asia (Tokyo)**（`ap-northeast-1`） |
 | PostgreSQL | 17 |
 | 「Automatically expose new tables」 | 外したまま（権限はマイグレーションの GRANT で明示的に付ける） |

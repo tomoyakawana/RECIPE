@@ -19,4 +19,4 @@
 | 写真がない・URL がまだ・読み込めないときは、今までの絵文字の枠（`ImagePlaceholder`）を出す | 写真のないレシピも今までどおりの見た目。読み込めなかった URL を覚えておき、取り直して URL が変われば、もう一度写真を出してみる |
 | 削除したレシピの写真は消さない | レシピは論理削除なので、戻せるように残す。履歴には出さない（絵文字の枠） |
 
-**本番への反映の順番**：プレビュー（develop）も本番の DB を使うので、**develop にマージする前に `db push`** する。`db push` の後に `npm run gen:types`（`--linked`）で型を作り直す（`save_recipe` の Args に `p_image_path?: string` が増えるだけのはず。`--local` は道具の版が古く、型の形が変わるので使わない）。
+**本番への反映の順番**：プレビュー（develop）も本番の DB を使うので（#77 より前の話。今はプレビューはステージング）、**develop にマージする前に `db push`** する。`db push` の後に `npm run gen:types`（`--linked`）で型を作り直す（`save_recipe` の Args に `p_image_path?: string` が増えるだけのはず。`--local` は道具の版が古く、型の形が変わるので使わない）。
