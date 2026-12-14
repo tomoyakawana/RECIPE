@@ -10,6 +10,7 @@
 |---|---|---|
 | フロント（lint・テスト・ビルド） | `npm ci` → `npm run lint` → `npm test`（#37〜） → `npm run build`（ビルドの中で TypeScript の型チェックも走る） | PR を出したとき・更新したとき、develop に push したとき |
 | Edge Function（型チェック） | Deno で `deno check`（`supabase/functions/parse-recipe`） | 同上 |
+| SQL のテスト（#39〜） | `bash supabase/tests/run.sh`（手元と同じ。Docker で PostgreSQL 17 を起動 → マイグレーション → テスト） | 同上（マイグレーションを変えていなくても毎回） |
 
 | 判断 | 理由 |
 |---|---|
@@ -18,7 +19,8 @@
 | Node は `.node-version` を読む | 手元・Cloudflare・GitHub の3か所でバージョンをそろえる |
 | 手元の Node は Homebrew の `node@24` | `.node-version` は「24」で、CI と Cloudflare は24系の最新を使う。Homebrew の `node` は最新の版（26）に上がってしまうので、24系に固定した `node@24` を使う（2026-12-09、#40。jsdom が Node 24.15 以上を求めたのがきっかけ）。上げるときは `brew upgrade node@24` |
 | 権限は読み取りだけ、10分で打ち切り、同じブランチの古い実行は止める | 安全と、待ち時間を減らすため（~~無料枠の節約~~ public になって無料なので、2026-12-12 に理由を直した。#70） |
-| SQL のテストは、まだ CI には入れていない | 2026-10-24 にテストはリポジトリに入った（下記）。CI に入れるには、GitHub 上で PostgreSQL を立ち上げる設定が要る。必要になったら足す |
+| ~~SQL のテストは、まだ CI には入れていない~~ → 2026-12-14 に入れた（#39） | ~~2026-10-24 にテストはリポジトリに入った（下記）。CI に入れるには、GitHub 上で PostgreSQL を立ち上げる設定が要る。必要になったら足す~~ → `run.sh` が Docker で PostgreSQL を立ち上げるので、CI からはそれを呼ぶだけにした（手元と CI で同じ流れ）。GitHub の Ubuntu には Docker と psql が入っているので、入れる手順は要らない（未確認。CI の結果で確かめる） |
+| SQL のテストは毎回動かす（マイグレーションを変えたときだけに絞らない） | 手元で約2秒と短い。絞ると設定が増え、絞り方を間違えたときに気づけない |
 
 **CI とデプロイの関係（混同しやすいので注意）**
 | | CI（GitHub Actions） | デプロイ（Cloudflare Pages） |
@@ -128,7 +130,7 @@ expect(await screen.findByRole('button', { name: '🙋 食べたい！' })).toBe
 
 ## SQL のテスト（2026-10-24〜）
 
-**実行：** `bash supabase/tests/run.sh`（Docker と psql が必要。本番の Supabase には一切つながない）
+**実行：** `bash supabase/tests/run.sh`（Docker と psql が必要。本番の Supabase には一切つながない）。**CI でも PR・develop への push のたびに動く**（2026-12-14〜、#39。上の「CI」）
 
 | ファイル | 中身 |
 |---|---|
