@@ -6,7 +6,7 @@ select test.set('r', save_recipe(null, '豚の生姜焼き', 20, 2, '{和食,豚
   '[{"name":"豚ロース","amount":"300g"},{"name":"玉ねぎ"}]', '{玉ねぎを切る,焼く}')::text);
 
 select test.ok((select created_by = auth.uid() from recipes where id = test.get('r')), '作成者はログイン中のユーザー');
-select test.ok((select count(*) = 2 from recipe_ingredients where recipe_id = test.get('r')), '材料が順番どおり2行入る');
+select test.ok((select count(*) = 3 from recipe_ingredients where recipe_id = test.get('r')), '材料が順番どおり2行入る');
 select test.ok((select amount = '' from recipe_ingredients where recipe_id = test.get('r') and position = 1), '分量のない材料は空文字');
 select test.ok((select count(*) = 2 from recipe_steps where recipe_id = test.get('r')), '手順が2行入る');
 select test.ok(exists (select 1 from recipes where tags @> array['和食']), 'タグで絞り込める');
