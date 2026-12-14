@@ -1,6 +1,7 @@
 # CI：PR と develop への push のたびに、壊れていないかを自動で確かめる
 #   web           … フロントの lint とテストとビルド（ビルドの中で TypeScript の型チェックも走る）
 #   edge-functions … Edge Function の型チェック（手元に Deno がないので、ここで確かめる）
+#   sql           … SQL のテスト（Docker の PostgreSQL で、マイグレーションと DB 関数・権限を確かめる）
 #
 # public リポジトリなので、標準のランナー（ubuntu-latest）は無料（2026-12-12 公式で確認）。大きいランナー（larger runners）は有料なので使わない
 name: CI
@@ -51,4 +52,12 @@ jobs:
       - name: suggest-menu
         working-directory: supabase/functions/suggest-menu
         run: deno check index.ts
+
+  sql:
+    name: SQL のテスト
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - run: bash supabase/tests/run.sh
 
