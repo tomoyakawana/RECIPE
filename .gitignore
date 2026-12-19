@@ -25,3 +25,7 @@ dist-ssr
 
 # Edge Function をローカルで動かすときの秘密の値（GEMINI_API_KEY など）
 supabase/functions/.env
+
+# E2E テスト（Playwright）が失敗したときの画面の写真・操作の記録
+test-results
+playwright-report

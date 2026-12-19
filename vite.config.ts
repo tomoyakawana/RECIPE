@@ -53,6 +53,8 @@ export default defineConfig({
   // テスト（Vitest）：画面の部品をブラウザの代わり（jsdom）で動かす
   test: {
     environment: 'jsdom',
+    // e2e/ は Playwright のテストなので、Vitest では拾わない
+    include    : ['src/**/*.test.{ts,tsx}'],
     setupFiles : ['./src/test/setup.ts'],
   },
   server: {
