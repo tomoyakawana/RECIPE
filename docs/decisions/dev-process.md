@@ -11,6 +11,7 @@
 | フロント（lint・テスト・ビルド） | `npm ci` → `npm run lint` → `npm test`（#37〜） → `npm run build`（ビルドの中で TypeScript の型チェックも走る） | PR を出したとき・更新したとき、develop に push したとき |
 | Edge Function（型チェック） | Deno で `deno check`（`supabase/functions/parse-recipe`） | 同上 |
 | SQL のテスト（#39〜） | `bash supabase/tests/run.sh`（手元と同じ。Docker で PostgreSQL 17 を起動 → マイグレーション → テスト） | 同上（マイグレーションを変えていなくても毎回） |
+| E2E テスト（#41〜） | CI の中にローカルの Supabase を立ち上げ（マイグレーション＋ seed.sql）、`npm run test:e2e`。失敗したら画面の写真と操作の記録を7日間残す | 同上 |
 
 | 判断 | 理由 |
 |---|---|
@@ -62,7 +63,7 @@ docker run --rm -v "$PWD:/app" -w /app denoland/deno:2.9.8 deno check index.ts
 
 - **テンプレートが効くのは、main（デフォルトのブランチ）に入ってから。** develop に入れただけでは出ない（2026-12-12、GitHub のドキュメントで確認）。v1.4.2 のリリースの後に、画面で PR を作って確かめる
 - **Claude が `gh pr create` で PR を出すときは、テンプレートは自動では入らない。** Claude も同じ形で書く
-- **スクリーンショットは、川名さんがブラウザで貼る。** GitHub の API には PR に画像を上げる仕組みがない。Claude が画面を撮れるようにするかは、#41（Playwright）のときに考える（ログインまで自動で操作できる道具が要るため）
+- **スクリーンショットは、川名さんがブラウザで貼る。** GitHub の API には PR に画像を上げる仕組みがない。Claude が画面を撮れるようにするかは、#41（Playwright）のときに考える（ログインまで自動で操作できる道具が要るため）→ 2026-12-19、#41 では見送り（リリースに必要ないため）
 
 ## フロントのテスト（Vitest・React Testing Library）（2026-12-08〜、#37・#40）
 
@@ -127,6 +128,22 @@ expect(await screen.findByRole('button', { name: '🙋 食べたい！' })).toBe
 **テストが本当に見張っているかを確かめる：** 書いたら一度、本体をわざと壊して（例：`onClick` を消す）落ちることを見る。確かめたら元に戻す
 
 **未確認・気になること：** jsdom を使うようになって、テスト全体の時間が 85ms → 約 0.5 秒になった。今の規模では問題ない
+
+## E2E テスト（Playwright）（2026-12-19〜、#41）
+
+**実行：** `npx supabase start` → `npm run test:e2e`（開発サーバーは自動で起動する。初めての Mac では、先に `npx playwright install webkit`）
+
+ファイル：[e2e/cook-flow.spec.ts](../../e2e/cook-flow.spec.ts)、設定：[playwright.config.ts](../../playwright.config.ts)
+
+本物のブラウザ・画面・DB（ローカル）をつないで、**画面・API・DB・権限のつなぎ目**を確かめる。細かい確認は、画面のテスト（#40）と SQL のテストに任せる。
+
+| 項目 | 決めたこと | 理由 |
+|---|---|---|
+| 書くテスト | 1本：ログイン → レシピ追加 → リクエスト → 作った！ → 履歴に出る | 一番大事な流れに絞る。E2E は準備が重く、落ちたときに原因を絞りにくい |
+| DB | ローカルの Supabase（ステージングは使わない） | `db reset` で戻せる。ステージングは1週間使わないと止まり、ダミーデータも汚れる |
+| 本番に触らないための確認 | 接続先が localhost・127.0.0.1・`.local` でなければ、始める前に止める（playwright.config.ts） | `.env.development.local` がないと、`npm run dev` は `.env.local` の接続先を使うため |
+| ブラウザ | WebKit・iPhone 15 の大きさ | 2人とも iPhone のため。本物の iOS Safari ではないので、実機の確認の代わりにはならない |
+| データ | 料理名に日時の数字を付け、最後に画面から削除する | 何度流しても重ならない。途中で落ちるとレシピが残る。履歴の1行は毎回残る（ローカルだけ。`db reset` で消える） |
 
 ## SQL のテスト（2026-10-24〜）
 
