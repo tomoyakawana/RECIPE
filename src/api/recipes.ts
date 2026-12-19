@@ -2,6 +2,7 @@ import type { QueryData } from '@supabase/supabase-js';
 import type { Database } from '../types/database';
 import type { Recipe, RecipeInput } from '../types/recipe';
 import { supabase } from '../utils/supabaseClient';
+import { toRecipe } from './toRecipe';
 
 /**
  * レシピの読み書き（DB とのやりとりは、画面からではなくここに集める）
@@ -29,7 +30,7 @@ const recipesQuery = () =>
 
 // recipesQuery が返す1行の型。select の文字列から Supabase が推論した型を取り出している
 // QueryData<…> は結果の配列の型、[number] は「その配列の1要素の型」
-type RecipeRow = QueryData<ReturnType<typeof recipesQuery>>[number];
+export type RecipeRow = QueryData<ReturnType<typeof recipesQuery>>[number];
 
 /** 全レシピを読む */
 export const fetchRecipes = async (): Promise<Recipe[]> => {
@@ -38,27 +39,6 @@ export const fetchRecipes = async (): Promise<Recipe[]> => {
   if (error) throw error;
   return data.map(toRecipe);
 };
-
-/** DB の1行 → 画面の Recipe 型 */
-const toRecipe = (row: RecipeRow): Recipe => ({
-  id         : row.id,
-  title      : row.title,
-  // DB の null は、画面では「値なし（undefined）」として扱う
-  cookMinutes: row.cook_minutes ?? undefined,
-  servings   : row.servings ?? undefined,
-  // 材料・手順は表示順（position）に並べ直す（結合した側の並び順は保証されないため）
-  ingredients: [...row.recipe_ingredients]
-    .sort((a, b) => a.position - b.position)
-    .map(i => ({ name: i.name, amount: i.amount })),
-  steps      : [...row.recipe_steps]
-    .sort((a, b) => a.position - b.position)
-    .map(s => s.body),
-  tags       : row.tags,
-  isFavorite : row.is_favorite,
-  sourceUrl  : row.source_url ?? undefined,
-  note       : row.note ?? undefined,
-  imagePath  : row.image_path ?? undefined,
-});
 
 /**
  * save_recipe の引数（自動生成の型を、null も渡せる形に直したもの）
