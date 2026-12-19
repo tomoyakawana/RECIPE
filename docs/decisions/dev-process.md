@@ -188,6 +188,8 @@ expect(await screen.findByRole('button', { name: '🙋 食べたい！' })).toBe
 - 入れ忘れると、プレビューの画面が古い DB・Edge Function のままで動かない（本番には影響しない）
 
 **リリースのとき**
+
+0. **README と実際の中身が合っているか確認**し、ずれていたら直す（2026-12-19〜。v1.1 のころの内容のまま v1.4.2 まで止まっていたため）。見るところ：機能・技術・構成図・ディレクトリ構成・スクリーンショット。バージョンの番号は README に書かず、最新のリリースへのリンクにした（上げ忘れないように）
 1. develop で `npm version 1.x.0 --no-git-tag-version`（package.json と package-lock.json の version を上げる）→ PR → develop にマージ
 2. **Edge Function を変えたときは、main にマージする前に本番へ反映**（`npx supabase functions deploy parse-recipe --use-api` → `functions list` で版と verify_jwt を確認）。~~develop のプレビューで確認~~（#77 の前は、プレビューも本番の Supabase を使っていたため。今は上のとおりステージングで確認済み）
 3. **マイグレーションがあるときは、main にマージする前に本番へ `db push`**（確認を取ってから）
