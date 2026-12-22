@@ -5,14 +5,14 @@
 #   方針・戻し方は docs/decisions/backup.md
 #
 # 使い方：
-#   scripts/backup.sh <保存先> [<コピー先> ...]
+#   scripts/backup.sh <保存先>
 #   scripts/backup.sh --local <保存先>   … ローカルの Supabase から書き出す（試すとき）
 #
 #   保存先の下に「日付_時刻」のフォルダ（例：2026-12-21_210000）を作り、次の2つを入れる
 #     data.sql        … DB の中身（レシピ・予定・買い物・メモ・ログインユーザー）
 #     recipe-images/  … 料理の写真（DB のバックアップには入らないので、別にコピーする）
-#   コピー先を書くと、同じものをそこにも置く（Mac が壊れても残るように、iCloud Drive など）
-#   どこも、新しい方から KEEP 回分だけ残し、古いものは消す
+#   新しい方から KEEP 回分だけ残し、古いものは消す
+#   保存先は Mac の中の1か所だけ（iCloud Drive などには置かない。理由は docs/decisions/backup.md）
 #
 # 注意：
 #   data.sql には、メールアドレスとパスワードのハッシュが入る
@@ -57,25 +57,21 @@ if [[ "${1:-}" == "--local" ]]; then
   shift
 fi
 
-if [[ $# -lt 1 ]]; then
-  echo "使い方：scripts/backup.sh [--local] <保存先> [<コピー先> ...]" >&2
+if [[ $# -ne 1 ]]; then
+  echo "使い方：scripts/backup.sh [--local] <保存先>" >&2
   exit 1
 fi
 
 # 保存先を、フォルダを作ったうえで絶対パスに直す
-DESTS=()
-for dest in "$@"; do
-  mkdir -p "$dest"
-  abs="$(cd "$dest" && pwd -P)"
-  # リポジトリの中は断る（公開リポジトリに、個人のデータを置かないため）
-  if [[ "$abs" == "$REPO_DIR" || "$abs" == "$REPO_DIR"/* ]]; then
-    echo "リポジトリの中には保存できません：$abs" >&2
-    # いま作ったばかりの空のフォルダなら、片付ける（中身があれば消さない）
-    rmdir "$abs" 2>/dev/null || true
-    exit 1
-  fi
-  DESTS+=("$abs")
-done
+mkdir -p "$1"
+DEST="$(cd "$1" && pwd -P)"
+# リポジトリの中は断る（公開リポジトリに、個人のデータを置かないため）
+if [[ "$DEST" == "$REPO_DIR" || "$DEST" == "$REPO_DIR"/* ]]; then
+  echo "リポジトリの中には保存できません：$DEST" >&2
+  # いま作ったばかりの空のフォルダなら、片付ける（中身があれば消さない）
+  rmdir "$DEST" 2>/dev/null || true
+  exit 1
+fi
 
 # ---------------------------------------------------------
 # Docker を起動して待つ（db dump は、Docker の中で pg_dump を動かすので）
@@ -97,7 +93,7 @@ fi
 #   （古いものを消すときに、失敗した回を「1回分」と数えないように）
 # ---------------------------------------------------------
 STAMP="$(date +%Y-%m-%d_%H%M%S)"
-WORK_DIR="${DESTS[0]}/${STAMP}.partial"
+WORK_DIR="${DEST}/${STAMP}.partial"
 mkdir -p "$WORK_DIR/recipe-images"
 
 echo "DB を書き出しています（${TARGET}）..."
@@ -134,39 +130,23 @@ npx supabase storage cp -r ss:///recipe-images "$WORK_DIR" "$TARGET" --experimen
 } > "$WORK_DIR/summary.txt"
 
 # 成功したので、正式な名前にする
-FINAL_DIR="${DESTS[0]}/${STAMP}"
+FINAL_DIR="${DEST}/${STAMP}"
 mv "$WORK_DIR" "$FINAL_DIR"
 WORK_DIR=""
-
-# コピー先にも置く
-for dest in "${DESTS[@]:1}"; do
-  echo "コピーしています：$dest"
-  cp -R "$FINAL_DIR" "$dest/"
-done
 
 # ---------------------------------------------------------
 # 古いものを消す（成功したときだけ、ここまで来る）
 #   消すのは「日付_時刻」の名前のフォルダだけ。ほかのファイルには触らない
-#   どれを消すかは、1つ目の保存先（Mac）の一覧で決め、コピー先からも同じ名前のものを消す
-#   自動で動かすと、macOS が iCloud Drive の中の一覧を見るのを断るため（書き込みと、名前を指定して消すのはできる）
+#   find の結果を while で読むのは、パイプ（|）ではなく < <( … ) でつなぐ
+#   （パイプの先の while は別のシェルで動くので、失敗の拾い方が分かりにくくなるため）
 # ---------------------------------------------------------
-OLD_NAMES=()
 while IFS= read -r old; do
-  OLD_NAMES+=("$(basename "$old")")
+  echo "古いものを消します：$old"
+  rm -rf "${old:?}"
 done < <(
-  find "${DESTS[0]}" -mindepth 1 -maxdepth 1 -type d -name '20[0-9][0-9]-[0-9][0-9]-[0-9][0-9]_[0-9][0-9][0-9][0-9][0-9][0-9]' \
+  find "$DEST" -mindepth 1 -maxdepth 1 -type d -name '20[0-9][0-9]-[0-9][0-9]-[0-9][0-9]_[0-9][0-9][0-9][0-9][0-9][0-9]' \
     | sort -r | tail -n +"$((KEEP + 1))"
 )
-
-# ${配列[@]+…} は、配列が空でも「未定義」のエラーにしないための書き方（bash 3.2 と set -u の組み合わせ対策）
-for name in ${OLD_NAMES[@]+"${OLD_NAMES[@]}"}; do
-  for dest in "${DESTS[@]}"; do
-    if [[ -d "$dest/$name" ]]; then
-      echo "古いものを消します：$dest/$name"
-      rm -rf "${dest:?}/${name:?}"
-    fi
-  done
-done
 
 echo ""
 cat "$FINAL_DIR/summary.txt"

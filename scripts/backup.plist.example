@@ -22,14 +22,13 @@
   <key>Label</key>
   <string>local.recipe-app.backup</string>
 
-  <!-- 動かすコマンド。1つ目がプログラム、2つ目以降が引数（scripts/backup.sh <保存先> <コピー先>） -->
+  <!-- 動かすコマンド。1つ目がプログラム（bash）、2つ目以降がそれに渡すもの（スクリプトと保存先） -->
   <!-- launchd は「~」を読み替えないので、パスは全部 /Users/... から書く -->
   <key>ProgramArguments</key>
   <array>
     <string>/bin/bash</string>
     <string>/Users/YOUR_NAME/recipe-app/scripts/backup.sh</string>
     <string>/Users/YOUR_NAME/recipe-backup</string>
-    <string>/Users/YOUR_NAME/Library/Mobile Documents/com~apple~CloudDocs/recipe-backup</string>
   </array>
 
   <!-- いつ動かすか：毎週日曜（Weekday 0）の 21:00 -->
