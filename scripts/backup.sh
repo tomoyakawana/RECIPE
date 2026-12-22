@@ -30,18 +30,23 @@ cd "$REPO_DIR"
 # ---------------------------------------------------------
 # 失敗したら、Mac の通知で知らせる
 #   自動で動かしていると、止まっていても気づけないので
+#   「失敗したとき（ERR）」ではなく「終わったとき（EXIT）」に、終了コードを見て判断する
+#   Mac の /bin/bash（3.2）は、for の中のパイプが失敗すると ERR を飛ばして終わることがあるため（#17 で実際に起きた）
 # ---------------------------------------------------------
 WORK_DIR=""
-on_error() {
-  local line="$1"
-  echo "バックアップに失敗しました（${line} 行目）" >&2
+on_exit() {
+  local status=$?
+  if [[ $status -eq 0 ]]; then
+    return
+  fi
+  echo "バックアップに失敗しました（終了コード ${status}）" >&2
   # 途中まで書き出したフォルダは、消しておく（中途半端なものを残さない）
   if [[ -n "$WORK_DIR" && -d "$WORK_DIR" ]]; then
     rm -rf "$WORK_DIR"
   fi
   osascript -e 'display notification "ログを確認してください" with title "レシピアプリのバックアップに失敗しました"' || true
 }
-trap 'on_error $LINENO' ERR
+trap on_exit EXIT
 
 # ---------------------------------------------------------
 # 引数を読む
@@ -142,14 +147,25 @@ done
 # ---------------------------------------------------------
 # 古いものを消す（成功したときだけ、ここまで来る）
 #   消すのは「日付_時刻」の名前のフォルダだけ。ほかのファイルには触らない
+#   どれを消すかは、1つ目の保存先（Mac）の一覧で決め、コピー先からも同じ名前のものを消す
+#   自動で動かすと、macOS が iCloud Drive の中の一覧を見るのを断るため（書き込みと、名前を指定して消すのはできる）
 # ---------------------------------------------------------
-for dest in "${DESTS[@]}"; do
-  find "$dest" -mindepth 1 -maxdepth 1 -type d -name '20[0-9][0-9]-[0-9][0-9]-[0-9][0-9]_[0-9][0-9][0-9][0-9][0-9][0-9]' \
-    | sort -r | tail -n +"$((KEEP + 1))" \
-    | while read -r old; do
-        echo "古いものを消します：$old"
-        rm -rf "$old"
-      done
+OLD_NAMES=()
+while IFS= read -r old; do
+  OLD_NAMES+=("$(basename "$old")")
+done < <(
+  find "${DESTS[0]}" -mindepth 1 -maxdepth 1 -type d -name '20[0-9][0-9]-[0-9][0-9]-[0-9][0-9]_[0-9][0-9][0-9][0-9][0-9][0-9]' \
+    | sort -r | tail -n +"$((KEEP + 1))"
+)
+
+# ${配列[@]+…} は、配列が空でも「未定義」のエラーにしないための書き方（bash 3.2 と set -u の組み合わせ対策）
+for name in ${OLD_NAMES[@]+"${OLD_NAMES[@]}"}; do
+  for dest in "${DESTS[@]}"; do
+    if [[ -d "$dest/$name" ]]; then
+      echo "古いものを消します：$dest/$name"
+      rm -rf "${dest:?}/${name:?}"
+    fi
+  done
 done
 
 echo ""
