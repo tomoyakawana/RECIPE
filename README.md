@@ -125,6 +125,7 @@ src/
   test/         単体・画面のテスト（Vitest）
   sw.ts         Service Worker（キャッシュ・通知の受け取り）
 e2e/            E2E テスト（Playwright）
+scripts/        本番のバックアップ（backup.sh）と、週1回の自動実行の設定の見本
 supabase/
   migrations/   DB のマイグレーション
   functions/    Edge Function（AI の読み取り：parse-recipe、献立の提案：suggest-menu、通知：notify-partner）
