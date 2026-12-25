@@ -203,7 +203,7 @@ const MemoPage = () => {
   const secretMode = useSecretMode();
   return (
     <>
-      <h1 className="text-3xl font-extrabold tracking-tight">メモ</h1>
+      <h1 className="text-3xl font-extrabold tracking-tight">おつかい</h1>
       <p className="mt-1 mb-5 text-sm text-stone-500">
         {secretMode ? '買い物リスト' : '買い物リストと、ふたりの共有メモ'}
       </p>
