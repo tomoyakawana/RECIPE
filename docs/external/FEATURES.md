@@ -18,12 +18,12 @@
 | F-05 | [AI で取り込む](features/F-05-ai-import.md) | レシピの追加・編集 |
 | F-06 | [リクエスト](features/F-06-request.md) | レシピ一覧・詳細、リクエスト |
 | F-07 | [シークレットモード](features/F-07-secret-mode.md) | 設定ほか |
-| F-08 | [買い物リスト](features/F-08-shopping-list.md) | メモ |
-| F-09 | [共有メモ](features/F-09-shared-memo.md) | メモ |
+| F-08 | [買い物リスト](features/F-08-shopping-list.md) | おつかい |
+| F-09 | [共有メモ](features/F-09-shared-memo.md) | おつかい |
 | F-10 | [作ったご飯](features/F-10-cook-log.md) | 作ったご飯、レシピ詳細 |
 | F-11 | [設定・アプリの情報](features/F-11-settings.md) | 設定 |
 | F-12 | [献立の提案](features/F-12-menu-suggestion.md) | リクエスト |
-| F-13 | [通知](features/F-13-notifications.md) | 設定、メモ、リクエスト |
+| F-13 | [通知](features/F-13-notifications.md) | 設定、おつかい、リクエスト |
 
 ---
 
