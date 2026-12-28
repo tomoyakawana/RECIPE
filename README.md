@@ -88,6 +88,7 @@ flowchart LR
 
 - 開発中も、プレビューを iPhone で確かめるときも、本番のデータ（妻の予定など）に触れない
 - DB の変更は、すべてマイグレーションのファイルで管理する
+- Supabase の無料プランには自動のバックアップがないので、週1回 Mac で本番の DB と写真を書き出している。ローカルに戻せることも確かめた（[docs/decisions/backup.md](docs/decisions/backup.md)）
 
 ### テスト
 
