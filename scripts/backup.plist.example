@@ -1,0 +1,60 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!--
+  =========================================================
+  #17 バックアップを週1回、自動で動かす（launchd の設定の見本）
+    launchd は、Mac に標準で入っている「決まった時刻にコマンドを動かす」仕組み（cron のようなもの）
+    方針・登録と止め方は docs/decisions/backup.md
+
+  使い方：
+    1. ~/Library/LaunchAgents/local.recipe-app.backup.plist にコピーする
+    2. 「YOUR_NAME」を、自分の Mac のユーザー名に直す（公開リポジトリなので、ここは仮の値にしてある）
+    3. launchctl bootstrap gui/$(id -u) ~/Library/LaunchAgents/local.recipe-app.backup.plist
+
+  動く条件：
+    Mac が起動していて、ログインしているとき
+    予定の時刻にスリープ中なら、次に開いたときに動く。電源が切れていた回は飛ぶ（それでよい、と決めた）
+  =========================================================
+-->
+<plist version="1.0">
+<dict>
+  <!-- この設定の名前。止めるときや、すぐ動かすときに使う -->
+  <key>Label</key>
+  <string>local.recipe-app.backup</string>
+
+  <!-- 動かすコマンド。1つ目がプログラム（bash）、2つ目以降がそれに渡すもの（スクリプトと保存先） -->
+  <!-- launchd は「~」を読み替えないので、パスは全部 /Users/... から書く -->
+  <key>ProgramArguments</key>
+  <array>
+    <string>/bin/bash</string>
+    <string>/Users/YOUR_NAME/recipe-app/scripts/backup.sh</string>
+    <string>/Users/YOUR_NAME/recipe-backup</string>
+  </array>
+
+  <!-- いつ動かすか：毎週日曜（Weekday 0）の 21:00 -->
+  <key>StartCalendarInterval</key>
+  <dict>
+    <key>Weekday</key>
+    <integer>0</integer>
+    <key>Hour</key>
+    <integer>21</integer>
+    <key>Minute</key>
+    <integer>0</integer>
+  </dict>
+
+  <!-- launchd はターミナルの設定（~/.zshrc の PATH など）を読まないので、コマンドの場所をここで教える -->
+  <!--   /opt/homebrew/bin … npx（Homebrew で入れた Node.js） -->
+  <!--   /Applications/Docker.app/Contents/Resources/bin … docker -->
+  <key>EnvironmentVariables</key>
+  <dict>
+    <key>PATH</key>
+    <string>/opt/homebrew/bin:/Applications/Docker.app/Contents/Resources/bin:/usr/bin:/bin:/usr/sbin:/sbin</string>
+  </dict>
+
+  <!-- 画面に出る文字（ログ）の置き場。失敗したときは、ここを見る -->
+  <key>StandardOutPath</key>
+  <string>/Users/YOUR_NAME/recipe-backup/backup.log</string>
+  <key>StandardErrorPath</key>
+  <string>/Users/YOUR_NAME/recipe-backup/backup.log</string>
+</dict>
+</plist>

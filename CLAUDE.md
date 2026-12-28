@@ -20,6 +20,7 @@ push は明示的に「プッシュして」と言われるまで実行しない
 - できたら **develop へ PR**（`Closes #番号`）。CI が通ってからマージ
 - PR の本文は [.github/pull_request_template.md](.github/pull_request_template.md) の形で書く（`gh pr create` ではテンプレートが自動で入らないので、Claude も同じ形で書く。#104）
 - リリースのときに **develop → main の PR**。**main に直接コミットしない**
+- **main に出す前に、[README.md](README.md) と実際の中身が合っているか確認する**（2026-12-19〜）。機能・技術・構成図・ディレクトリ構成・スクリーンショットを見比べ、ずれていたら develop で直してからリリースの PR を出す
 - 作業前に `git branch --show-current` で今いるブランチを確認する
 - ローカル（`npm run dev` / `npm run build` → `npm run preview`）で確認してから PR を出す
 - **main への push は本番デプロイに直結する**（Cloudflare Pages：https://recipe-dph.pages.dev）。

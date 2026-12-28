@@ -18,6 +18,7 @@
 | 開発の進め方 | [dev-process.md](docs/decisions/dev-process.md) | CI、PR のテンプレート、フロントのテスト、E2E テスト、SQL のテスト、バージョンとリリースの手順、ローカルの開発環境、ステージング環境 |
 | 通知 | [notifications.md](docs/decisions/notifications.md) | Web Push（iPhone の PWA の条件、必要になるもの、決めること） |
 | 本番に出す前 | [security-checklist.md](docs/decisions/security-checklist.md) | セキュリティのチェックリスト |
+| バックアップ | [backup.md](docs/decisions/backup.md) | 本番の DB と写真の書き出し（週1回・自動）、戻し方、iCloud Drive をやめた理由 |
 | 本番反映の記録 | [release-log.md](docs/decisions/release-log.md) | PR・バージョンごとの記録、受け入れたリスク |
 | 将来の検討事項 | [future.md](docs/decisions/future.md) | まだ形になっていない案（友達に配る など）、奥さんの反応 |
 
