@@ -148,6 +148,7 @@ docs/
 | [docs/external/DESIGN.md](docs/external/DESIGN.md) | 設計書（画面の一覧と遷移） |
 | [docs/internal/DATABASE.md](docs/internal/DATABASE.md) | DB 設計書（ER 図・テーブル定義・DB 関数・権限） |
 | [docs/SETUP.md](docs/SETUP.md) | 開発環境の構築手順（ローカルの Supabase、ステージング環境、iPhone からの確認、困ったとき） |
+| [docs/decisions/backup.md](docs/decisions/backup.md) | 本番のバックアップと、万が一のときの戻し方（週1回の自動実行、ローカルに戻す手順、本番が消えたときにやり直す設定の一覧） |
 | [HANDOFF.md](HANDOFF.md) | 前提（何を作るか・絶対条件・技術選定）と、設計判断の目次 |
 | [docs/decisions/](docs/decisions/) | 設計判断とその理由（テーマごと）、本番反映の記録、リリースの手順 |
 | [REQUIREMENTS.md](REQUIREMENTS.md) | 動作環境・外部サービスの要件の検討メモ |
