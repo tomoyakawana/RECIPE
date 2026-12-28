@@ -9,7 +9,7 @@ import Loading from '../../common/Loading';
 const NAV_ITEMS = [
   { to: '/',        label: 'レシピ',     icon: '📖', match: (path: string) => path === '/' || path.startsWith('/recipes') },
   { to: '/todo',    label: 'リクエスト', icon: '🙋', match: (path: string) => path.startsWith('/todo') },
-  { to: '/memo',    label: 'メモ',       icon: '📝', match: (path: string) => path.startsWith('/memo') },
+  { to: '/memo',    label: 'おつかい',   icon: '🛒', match: (path: string) => path.startsWith('/memo') },
   { to: '/history', label: '作ったご飯', icon: '🍚', match: (path: string) => path.startsWith('/history') },
   { to: '/settings', label: '設定',      icon: '⚙️', match: (path: string) => path.startsWith('/settings') },
 ];

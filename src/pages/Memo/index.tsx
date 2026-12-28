@@ -200,18 +200,23 @@ const SharedNote = () => {
 };
 
 const MemoPage = () => {
+  const secretMode = useSecretMode();
   return (
     <>
-      <h1 className="text-3xl font-extrabold tracking-tight">メモ</h1>
-      <p className="mt-1 mb-5 text-sm text-stone-500">買い物リストと、ふたりの共有メモ</p>
+      <h1 className="text-3xl font-extrabold tracking-tight">おつかい</h1>
+      <p className="mt-1 mb-5 text-sm text-stone-500">
+        {secretMode ? '買い物リスト' : '買い物リストと、ふたりの共有メモ'}
+      </p>
 
       <div className="md:grid md:grid-cols-2 md:items-start md:gap-6">
         <section className="mb-6 rounded-3xl bg-white p-4 shadow-sm shadow-stone-900/5 md:mb-0">
           <ShoppingList />
         </section>
-        <section className="rounded-3xl bg-white p-4 shadow-sm shadow-stone-900/5">
-          <SharedNote />
-        </section>
+        {!secretMode && (
+          <section className="rounded-3xl bg-white p-4 shadow-sm shadow-stone-900/5">
+            <SharedNote />
+          </section>
+        )}
       </div>
     </>
   );

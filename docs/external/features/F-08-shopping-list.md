@@ -4,7 +4,7 @@
 
 **目的**：買うものを2人で共有する。
 
-**画面**：メモ（`/memo`）の上半分
+**画面**：おつかい（`/memo`）の上半分（PC の幅では左半分）
 
 **入力**
 
@@ -27,4 +27,4 @@
 - リクエストの材料から足したものは、どの料理の材料かを出す（シークレットモードのときは出さない）
 - 足した・材料から足した・買ったときは、相手の端末に通知する（F-13）
 
-**関わるもの**：`shopping_items`、DB 関数 `add_todo_ingredients_to_shopping`、`pages/Memo/`、`api/shopping.ts`（理由は [decisions/ui.md](../../decisions/ui.md)「メモ：買い物リストと共有メモ」）
+**関わるもの**：`shopping_items`、DB 関数 `add_todo_ingredients_to_shopping`、`pages/Memo/`、`api/shopping.ts`（理由は [decisions/ui.md](../../decisions/ui.md)「おつかい：買い物リストと共有メモ」）

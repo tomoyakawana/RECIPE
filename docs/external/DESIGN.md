@@ -20,7 +20,7 @@
 | レシピの追加 | `/recipes/new` | `src/pages/RecipeForm/` | 入力して保存。AI で取り込む（URL・写真・テキスト） |
 | レシピの編集 | `/recipes/:id/edit` | `src/pages/RecipeForm/` | 追加と同じ画面。中身を入れた状態で開く |
 | リクエスト | `/todo` | `src/pages/Todo/` | 食べたい料理の一覧。カレンダーで作る日を決め、作ったら「作った！」 |
-| メモ | `/memo` | `src/pages/Memo/` | 🛒 買い物リストと、夫婦で共有する 📝 メモ |
+| おつかい | `/memo` | `src/pages/Memo/` | 🛒 買い物リストと、夫婦で共有する 📝 メモ（共有メモはシークレットモードがオフの人だけ） |
 | 作ったご飯 | `/history` | `src/pages/History/` | 「作った！」の記録の一覧 |
 | 設定 | `/settings` | `src/pages/Settings/` | ログイン中のメールアドレス、シークレットモード、この端末に通知する、バージョン、ログアウト |
 
@@ -35,7 +35,7 @@ flowchart TD
   subgraph Tabs["下のタブ（ログイン後）"]
     List["📖 レシピ一覧<br/>/"]
     Todo["🙋 リクエスト<br/>/todo"]
-    Memo["📝 メモ<br/>/memo"]
+    Memo["🛒 おつかい<br/>/memo"]
     History["🍚 作ったご飯<br/>/history"]
     Settings["⚙️ 設定<br/>/settings"]
   end
