@@ -23,6 +23,7 @@ push は明示的に「プッシュして」と言われるまで実行しない
 - **main に出す前に、[README.md](README.md) と実際の中身が合っているか確認する**（2026-12-19〜）。機能・技術・構成図・ディレクトリ構成・スクリーンショットを見比べ、ずれていたら develop で直してからリリースの PR を出す
 - 作業前に `git branch --show-current` で今いるブランチを確認する
 - ローカル（`npm run dev` / `npm run build` → `npm run preview`）で確認してから PR を出す
+- **画面を触る作業では、実装を始めるときに Claude がローカルを起動する**（`npx supabase status` で Supabase が動いているか確かめ、`npm run dev` を後ろで動かす）。終わったら Claude が止める
 - **main への push は本番デプロイに直結する**（Cloudflare Pages：https://recipe-dph.pages.dev）。
   マージと push はルール1のとおり承認を得てから
 - HANDOFF.md・`docs/`・CLAUDE.md だけの小さい記録は、develop に直接コミットしてよい
